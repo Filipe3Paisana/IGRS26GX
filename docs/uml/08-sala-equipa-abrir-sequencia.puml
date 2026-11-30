@@ -4,7 +4,7 @@ title Cartão #8 (C) · Abrir e fechar a sala de equipa – proposta de desenho
 autonumber "<b>F0"
 
 participant "terminal_alice\n<size:10>sip:alice@acme.operador</size>" as A
-participant "terminal_leader  (a criar)\n<size:10>sip:leader@acme.operador</size>" as L
+participant "terminal_leader\n<size:10>sip:leader@acme.operador</size>" as L
 participant "terminal_manel\n<size:10>sip:manel@outro.operador</size>" as M
 participant "kamailio\n<size:10>acme.operador:5060</size>" as K
 participant "sems\n<size:10>sipnet.sems:5050</size>" as S

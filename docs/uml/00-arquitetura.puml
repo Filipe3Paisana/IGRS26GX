@@ -7,7 +7,7 @@ actor "Operador ACME\n<size:10>cliente gnmic</size>" as op
 frame "rede Docker sipnet" {
   node "terminal_alice\n<size:10>Twinkle · sip:alice@acme.operador</size>" as alice
   node "terminal_bob\n<size:10>Twinkle · sip:bob@acme.operador</size>" as bob
-  node "terminal_leader  (a criar)\n<size:10>Twinkle · sip:leader@acme.operador</size>" as leader #FFF3F3
+  node "terminal_leader\n<size:10>Twinkle · sip:leader@acme.operador · DTMF por SIP INFO</size>" as leader
   node "terminal_manel\n<size:10>Twinkle · sip:manel@outro.operador</size>" as manel
 
   node "kamailio\n<size:10>acme.operador · UDP 5060</size>" as kam {

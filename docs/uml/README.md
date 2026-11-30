@@ -28,7 +28,7 @@ As imagens estão em `img/`, em SVG (para o GitHub) e em PNG (para anexar no Tre
 | Container | Endereço | Papel |
 |---|---|---|
 | `terminal_alice`, `terminal_bob` | `sipnet.alice`, `sipnet.bob` | Twinkle, utilizadores de acme.operador |
-| `terminal_leader` (**a criar**) | – | Twinkle com `sip:leader@acme.operador` (sala de equipa) |
+| `terminal_leader` | `sipnet.leader` | Twinkle com `sip:leader@acme.operador` (sala de equipa); envia o DTMF por SIP INFO |
 | `terminal_manel` | `sipnet.manel` | Twinkle de `outro.operador` (testes do 403) |
 | `kamailio` | `acme.operador:5060` | registrar e proxy; executa `src/kamailio.py` |
 | `sems` | `sipnet.sems:5050` | servidor de conferências (salas `common` e `team`) |
