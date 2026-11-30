@@ -69,6 +69,26 @@ services:
       - sipnet
     restart: unless-stopped
 
+  # Chefe de equipa (sip:leader@acme.operador): abre/fecha a sala de equipa e aceita (#)
+  # ou rejeita (*) pedidos de acesso. O perfil envia o DTMF por SIP INFO (Leader.cfg).
+  terminal_leader:
+    image: twinkle:igrs_2026
+    container_name: terminal_leader
+    hostname: sipnet.leader
+    profiles: [terminais]
+    volumes:
+      - ./config/twinkle/Leader.cfg:/tmp/twinkle/Leader.cfg:ro
+      - ./config/twinkle/twinkle_leader.sys:/tmp/twinkle/twinkle.sys:ro
+      - ./config/twinkle/.asoundrc:/root/.asoundrc:ro
+      - ./config/twinkle/start.sh:/root/start.sh:ro
+      - twinkle-leader:/root/.twinkle
+    environment:
+      - DISPLAY=host.docker.internal:0
+    entrypoint: ["sh", "/root/start.sh"]
+    networks:
+      - sipnet
+    restart: unless-stopped
+
   # Utilizador de um domínio externo (sip:manel@outro.operador) para testar os 403.
   terminal_manel:
     image: twinkle:igrs_2026
@@ -96,4 +116,5 @@ networks:
 volumes:
   twinkle-alice:
   twinkle-bob:
+  twinkle-leader:
   twinkle-manel:

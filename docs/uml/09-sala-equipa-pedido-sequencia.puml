@@ -5,7 +5,7 @@ autonumber "<b>F0"
 
 participant "terminal_alice\n<size:10>sip:alice@acme.operador</size>" as A
 participant "kamailio\n<size:10>acme.operador:5060</size>" as K
-participant "terminal_leader  (a criar)\n<size:10>sip:leader@acme.operador</size>" as L
+participant "terminal_leader\n<size:10>sip:leader@acme.operador</size>" as L
 participant "sems\n<size:10>sipnet.sems:5050</size>" as S
 
 == Pré-condição: sala aberta (leader em conferência no SEMS, diagrama 08) ==
@@ -23,7 +23,7 @@ L --> K : 200 OK
 
 alt o leader aceita (tecla #)
   L -> K : INFO (no diálogo leader ↔ SEMS)\nContent-Type: application/dtmf-relay\n\nSignal=#
-  note right of K : kamailio.py: INFO do leader\n→ sala_equipa.tratar_dtmf()
+  note right of K : kamailio.py: INFO do leader no diálogo\ncom a sala (To = team) → sala_equipa.tratar_dtmf()
   K --> L : 200 OK
   note right of K : t_continue(): retoma o INVITE da alice\nencaminhar_para_servidor_conf("team")
   K -> S : INVITE sip:team@sipnet.sems:5050 (SDP)
@@ -44,7 +44,8 @@ else o leader rejeita (tecla *)
 end
 
 note over A, S
-  O Twinkle tem de enviar o DTMF por SIP INFO (dtmf_transport=info no perfil, a confirmar pelo C);
-  por omissão envia-o dentro do RTP (RFC 2833) e o Kamailio nunca o veria.
+  O perfil do leader (config/twinkle/Leader.cfg) tem dtmf_transport=info: o Twinkle envia INFO com
+  Content-Type: application/dtmf-relay e corpo "Signal=#" ou "Signal=*" (Duration=100). Verificado com o
+  terminal_leader. Com auto/rfc2833 o DTMF iria dentro do RTP, diretamente para o SEMS, e o Kamailio nunca o veria.
 end note
 @enduml

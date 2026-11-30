@@ -113,6 +113,8 @@ https://trello.com/c/zn7qDZgt
 - **Para:** participar na reunião da minha equipa
 
 - [ ] PRIMEIRO: testar como o softphone envia DTMF (tem de ser SIP INFO)
+  _(verificado ao criar o `terminal_leader`: com `dtmf_transport=info` o Twinkle envia `INFO` com
+  `Content-Type: application/dtmf-relay` e corpo `Signal=#` / `Signal=*`; ver `tests/README.md`)_
 - [ ] Com a sala aberta, enviar MESSAGE ao leader: "sip:X quer entrar"
 - [ ] Guardar o pedido pendente enquanto o leader não responde
 - [ ] Leader carrega # e o INVITE é encaminhado para o servidor

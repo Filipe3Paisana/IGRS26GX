@@ -28,3 +28,33 @@ tests/capturar.sh T01-registo-ok register alice acme.operador 3600 --espera 200
 | [T06](T06-chamada-destino-nao-registado.md) | chamada para não registado | 404 | #4 |
 | [T07](T07-chamada-origem-externa.md) | chamada de domínio externo | 403 | #4 |
 | [T08](T08-metodo-nao-suportado.md) | método não suportado | 405 | #4 |
+
+## Testar com o Twinkle sem interface gráfica
+
+O Twinkle tem um modo de linha de comandos (`twinkle -c`) que não precisa do XQuartz. Os comandos
+(`register`, `call`, `answer`, `auto_answer`, `dtmf`, `message`, `bye`, `quit`, …; ver `help`) são lidos
+do stdin. Por exemplo, o bob atende sozinho e o leader liga-lhe, carrega em `#` e desliga:
+
+```bash
+T="$PWD/config/twinkle"
+# bob: regista-se e atende automaticamente (fica 30 s à espera)
+docker run -d --rm --network sipnet --hostname sipnet.bob \
+  -v "$T/Bob.cfg:/tmp/twinkle/Bob.cfg:ro" -v "$T/twinkle_bob.sys:/tmp/twinkle/twinkle.sys:ro" \
+  -v "$T/.asoundrc:/root/.asoundrc:ro" --entrypoint sh twinkle:igrs_2026 -c \
+  'mkdir -p /root/.twinkle && cp -R /tmp/twinkle/* /root/.twinkle/ &&
+   (sleep 2; echo register; echo "auto_answer -a on"; sleep 30; echo quit) | /usr/local/bin/twinkle -c'
+# leader: regista-se, liga ao bob, envia o DTMF # (vai num SIP INFO) e desliga.
+# Numa chamada normal o Kamailio reencaminha o INFO para o bob (200 OK); só no diálogo
+# com a sala de equipa (To = sip:team@acme.operador) é que o INFO vai para tratar_dtmf().
+docker run --rm --network sipnet --hostname sipnet.leader \
+  -v "$T/Leader.cfg:/tmp/twinkle/Leader.cfg:ro" -v "$T/twinkle_leader.sys:/tmp/twinkle/twinkle.sys:ro" \
+  -v "$T/.asoundrc:/root/.asoundrc:ro" --entrypoint sh twinkle:igrs_2026 -c \
+  'mkdir -p /root/.twinkle && cp -R /tmp/twinkle/* /root/.twinkle/ &&
+   (sleep 2; echo register; sleep 2; echo "call sip:bob@acme.operador"; sleep 5; echo "dtmf #"; sleep 3; echo bye; sleep 2; echo quit) |
+   /usr/local/bin/twinkle -c'
+```
+
+Para gravar o tráfego, usar o `capturar.sh` ou um `tcpdump` com `--network container:kamailio`.
+
+Ao arrancar, o Twinkle envia um `PUBLISH` (presença) e recebe `405 Method Not Allowed`. É esperado:
+o serviço não trata presença.

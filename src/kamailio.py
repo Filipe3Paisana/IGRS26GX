@@ -92,18 +92,22 @@ class kamailio:
         if metodo == "MESSAGE" and KSR.pv.get("$rU") == config.VALIDAR:
             return pin.tratar(msg)
 
-        # 3) INFO enviado pelo leader: resposta DTMF (# aceita, * rejeita)
-        if metodo == "INFO" and KSR.pv.get("$fU") == config.LEADER:
-            return sala_equipa.tratar_dtmf(msg)
-
-        # 4) Salas de conferência (pedidos iniciais e dentro do diálogo)
+        # 3) Salas de conferência (pedidos iniciais e dentro do diálogo)
         sala = sala_do_pedido()
         if sala == config.SALA_COMUM:
             return sala_comum.tratar(msg)
         if sala == config.SALA_EQUIPA:
+            # INFO do leader DENTRO do diálogo com a sala de equipa = tecla # ou *
+            # (DTMF por SIP INFO: Content-Type application/dtmf-relay, corpo "Signal=#").
+            # Nesse diálogo foi o leader que fez o INVITE, por isso From = leader e
+            # To = sip:team@acme.operador; o To não muda dentro do diálogo
+            # (RFC 3261, 12.2.1.1). Um INFO do leader noutra chamada (ex.: leader -> bob)
+            # não entra aqui: segue como pedido normal do diálogo (passo 4).
+            if metodo == "INFO" and KSR.pv.get("$fU") == config.LEADER:
+                return sala_equipa.tratar_dtmf(msg)
             return sala_equipa.tratar(msg)
 
-        # 5) Tudo o resto: chamadas normais entre utilizadores acme
+        # 4) Tudo o resto: chamadas normais entre utilizadores acme
         return registo.chamada_basica(msg)
 
     def ksr_reply_route(self, msg):
