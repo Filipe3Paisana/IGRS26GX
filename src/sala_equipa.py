@@ -45,6 +45,13 @@ def tratar(msg):
 def tratar_dtmf(msg):
     """SIP INFO enviado pelo leader com a tecla premida.
 
+    kamailio.py só chama esta função para um INFO do leader DENTRO do diálogo com a
+    sala de equipa (From = leader, To = sip:team@acme.operador). O Twinkle do leader
+    (config/twinkle/Leader.cfg, dtmf_transport=info) envia, verificado com o
+    terminal_leader:
+        Content-Type: application/dtmf-relay
+        corpo ($rb): "Signal=#\\r\\nDuration=100"   (ou "Signal=*")
+
     Comportamento esperado:
       - '#' -> aceita: o INVITE pendente segue para o servidor de conferências
       - '*' -> rejeita: o utilizador recebe 603 Decline, p.ex. kpi.inc("pedidos_recusados_leader")
