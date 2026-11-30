@@ -1,0 +1,50 @@
+@startuml 09-sala-equipa-pedido-sequencia
+!include _estilo.iuml
+title Cartão #9 (C) · Pedido de acesso à sala de equipa com aprovação do leader – proposta de desenho
+autonumber "<b>F0"
+
+participant "terminal_alice\n<size:10>sip:alice@acme.operador</size>" as A
+participant "kamailio\n<size:10>acme.operador:5060</size>" as K
+participant "terminal_leader  (a criar)\n<size:10>sip:leader@acme.operador</size>" as L
+participant "sems\n<size:10>sipnet.sems:5050</size>" as S
+
+== Pré-condição: sala aberta (leader em conferência no SEMS, diagrama 08) ==
+
+A -> K : INVITE sip:team@acme.operador (SDP)
+K --> A : 100 Trying
+note right of K
+  sala aberta e $fU ≠ leader
+  t_suspend(): guarda a transação do INVITE
+  pedido pendente (AoR, índice, label) em $shv/htable
+end note
+K -> L : MESSAGE sip:leader@IP:porta\n"sip:alice@acme.operador pretende aceder à sala da equipa"
+note right of L : gerado pelo Kamailio (módulo uac);\nR-URI = Contact do leader (lookup)
+L --> K : 200 OK
+
+alt o leader aceita (tecla #)
+  L -> K : INFO (no diálogo leader ↔ SEMS)\nContent-Type: application/dtmf-relay\n\nSignal=#
+  note right of K : kamailio.py: INFO do leader\n→ sala_equipa.tratar_dtmf()
+  K --> L : 200 OK
+  note right of K : t_continue(): retoma o INVITE da alice\nencaminhar_para_servidor_conf("team")
+  K -> S : INVITE sip:team@sipnet.sems:5050 (SDP)
+  S --> K : 200 OK
+  K --> A : 200 OK
+  A -> K : ACK (Route: kamailio)
+  K -> S : ACK
+  autonumber stop
+  A <-[#8A63D2,bold]> S : RTP alice ↔ SEMS
+  autonumber resume "<b>F0"
+
+else o leader rejeita (tecla *)
+  L -> K : INFO (no diálogo leader ↔ SEMS)\n\nSignal=*
+  K --> L : 200 OK
+  note right of K : t_continue() → responde 603\nkpi.inc("pedidos_recusados_leader")
+  K --> A : 603 Decline
+  A -> K : ACK
+end
+
+note over A, S
+  O Twinkle tem de enviar o DTMF por SIP INFO (dtmf_transport=info no perfil, a confirmar pelo C);
+  por omissão envia-o dentro do RTP (RFC 2833) e o Kamailio nunca o veria.
+end note
+@enduml
