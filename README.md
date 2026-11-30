@@ -26,6 +26,7 @@ docs/grl/       diagrama GRL
 docs/backlog/   Product Backlog (User Stories + Story Points)
 docs/sprintN/   Sprint Backlog, Definition of Ready/Done, diagramas
 docs/yang/      modelo YANG dos KPIs
+docs/uml/       diagramas UML (PlantUML) de todas as funcionalidades
 gnmi/           servidor gNMI
 tests/          descrição dos testes (.md), cliente SIP de teste e capturas .pcap
 labs/           ficheiros originais dos labs #3, #4 e #5 (referência)
