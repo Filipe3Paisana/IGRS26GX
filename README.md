@@ -42,14 +42,14 @@ para os terminais Twinkle, um servidor X (XQuartz) como nos labs.
 docker compose up -d kamailio sems          # proxy/registrar + servidor de conferências
 docker compose logs -f kamailio             # ver os logs do script Python
 docker compose restart kamailio             # recarregar depois de alterar src/
-docker compose --profile terminais up -d    # (opcional) terminais Twinkle alice/bob/manel
+docker compose --profile terminais up -d    # (opcional) terminais Twinkle alice/bob/leader/manel
 ```
 
 | Contentor | Hostname | Papel |
 |---|---|---|
 | `kamailio` | `acme.operador` | registrar + proxy, executa `src/kamailio.py` (UDP 5060) |
 | `sems` | `sipnet.sems` | servidor de conferências (UDP 5050) |
-| `terminal_*` | `sipnet.<nome>` | terminais Twinkle (alice e bob em acme, manel em outro.operador) |
+| `terminal_*` | `sipnet.<nome>` | terminais Twinkle (alice, bob e leader em acme, manel em outro.operador) |
 
 Testes automáticos sem interface gráfica: ver [tests/README.md](tests/README.md).
 
