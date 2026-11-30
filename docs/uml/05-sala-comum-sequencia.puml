@@ -1,0 +1,67 @@
+@startuml 05-sala-comum-sequencia
+!include _estilo.iuml
+title Cartão #5 (B) · Sala comum sip:common@acme.operador – proposta de desenho
+autonumber "<b>F0"
+
+participant "terminal_alice\n<size:10>sip:alice@acme.operador</size>" as A
+participant "terminal_bob\n<size:10>sip:bob@acme.operador</size>" as B
+participant "terminal_manel\n<size:10>sip:manel@outro.operador</size>" as M
+participant "kamailio\n<size:10>acme.operador:5060</size>" as K
+participant "sems\n<size:10>servidor de conferências · sipnet.sems:5050</size>" as S
+
+== alice entra na sala comum ==
+A -> K : INVITE sip:common@acme.operador (SDP)
+K --> A : 100 Trying
+note right of K
+  sala_comum.tratar():
+  encaminhamento.encaminhar_para_servidor_conf("common")
+  R-URI → sip:common@sipnet.sems:5050
+  record_route(); t_relay()
+  kpi.inc("conferencias_comum")
+end note
+K -> S : INVITE sip:common@sipnet.sems:5050 (SDP)
+S --> K : 200 OK (SDP do SEMS)
+K --> A : 200 OK (SDP do SEMS)
+A -> K : ACK (Route: kamailio)
+K -> S : ACK
+autonumber stop
+A <-[#8A63D2,bold]> S : RTP alice ↔ SEMS
+autonumber resume "<b>F0"
+note right of S #EDE7F9 : <b>CSV</b>  alice ●━━● SEMS
+
+== bob entra na mesma sala ==
+B -> K : INVITE sip:common@acme.operador (SDP)
+K --> B : 100 Trying
+K -> S : INVITE sip:common@sipnet.sems:5050 (SDP)
+S --> K : 200 OK
+K --> B : 200 OK
+B -> K : ACK
+K -> S : ACK
+autonumber stop
+B <-[#8A63D2,bold]> S : RTP bob ↔ SEMS
+autonumber resume "<b>F0"
+note right of S #EDE7F9 : <b>CSV</b>  alice ━●━ bob\n(o SEMS mistura o áudio)
+
+== manel (outro.operador) tenta entrar ==
+M -> K : INVITE sip:common@acme.operador\nFrom: sip:manel@outro.operador
+note right of K : kamailio.py: domínio externo
+K --> M : 403 Forbidden
+M -> K : ACK
+
+== alice sai da sala ==
+A -> K : BYE (Route: kamailio)
+note right of K : sala_comum.tratar() com $tt:\nencaminhamento.pedido_em_dialogo()
+K -> S : BYE
+S --> K : 200 OK
+K --> A : 200 OK
+
+== falha: o servidor de conferências não responde ==
+B -> K : INVITE sip:common@acme.operador
+K -> S : INVITE (retransmitido pelo tm)
+note right of K
+  sem resposta até ao timer do tm
+  → failure route: kpi.inc("conferencias_falhadas")
+end note
+K --> B : 408 Request Timeout
+B -> K : ACK
+@enduml
