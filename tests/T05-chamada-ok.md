@@ -1,6 +1,6 @@
 # T05 – Chamada de voz entre utilizadores acme
 
-**Cartão Trello:** #4 · **Módulo:** `src/registo.py` (`chamada_basica`, `pedido_em_dialogo`)
+**Cartão Trello:** #4 · **Módulo:** `src/registo.py` (`chamada_basica`) e `src/encaminhamento.py` (`pedido_em_dialogo`)
 
 ## Objetivo
 `alice@acme.operador` liga a `bob@acme.operador` (registado), a chamada é estabelecida e terminada.
