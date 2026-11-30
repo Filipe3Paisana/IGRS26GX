@@ -5,9 +5,11 @@
 #     kpi.ler_todos()               dicionário {nome: valor}
 #
 # STUB FUNCIONAL: por agora só há a versão NÃO persistente (dicionário em memória).
-# Atenção: o Kamailio corre vários processos filhos (children=4 em kamailio.cfg);
-# cada processo tem a sua cópia deste dicionário. A versão final deve usar memória
-# partilhada ($shv) e/ou uma base de dados (ex.: Redis, como no lab #5).
+# Atenção: o Kamailio corre vários processos (children=4 em kamailio.cfg, mais o
+# processo de timer onde corre a failure route quando um pedido expira); cada um
+# tem a sua cópia deste dicionário. A versão final deve usar memória partilhada
+# ($shv, declarada com shvset em kamailio.cfg) e/ou uma base de dados (Redis),
+# como em labs/lab5/scripts/registrar-proxy-tm-rr-var.py.
 
 _contadores = {}   # versão não persistente (memória do processo)
 

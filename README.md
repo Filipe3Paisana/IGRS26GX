@@ -9,7 +9,7 @@ Enunciado: [docs/enunciado.pdf](docs/enunciado.pdf)
 
 | Pessoa | Área | Módulo |
 |---|---|---|
-| A – Filipe | Infra, registo, chamadas básicas, coordenação | `src/kamailio.py`, `src/registo.py`, `src/config.py` |
+| A – Filipe | Infra, registo, chamadas básicas, coordenação | `src/kamailio.py`, `src/registo.py`, `src/config.py`, `src/encaminhamento.py` |
 | B – Leonel | Sala comum, validação por PIN, GRL | `src/sala_comum.py`, `src/pin.py` |
 | C – Tchang | Sala de equipa (leader, MESSAGE, DTMF) | `src/sala_equipa.py` |
 | D – Sérgio | KPIs, YANG, gNMI | `src/kpi.py`, `docs/yang/`, `gnmi/` |
@@ -21,6 +21,7 @@ compose.yaml    ambiente Docker do projeto (baseado nos labs #3/#4 + SEMS do lab
 config/         kamailio.cfg, sems.conf e perfis Twinkle dos terminais
 src/            código Python KEMI (um módulo por funcionalidade)
   config.py     constantes partilhadas (DOMINIO, AoR das salas, servidor de conferências)
+  encaminhamento.py  funções partilhadas de encaminhamento (ex.: enviar para o SEMS)
 docs/grl/       diagrama GRL
 docs/backlog/   Product Backlog (User Stories + Story Points)
 docs/sprintN/   Sprint Backlog, Definition of Ready/Done, diagramas

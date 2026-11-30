@@ -8,6 +8,9 @@
 #   pin.py          MESSAGE para sip:validar@acme.operador                (B)
 #   sala_equipa.py  sip:team@acme.operador, MESSAGE ao leader, DTMF       (C)
 #   kpi.py          contadores: kpi.inc("nome")                           (D)
+# Funções partilhadas:
+#   config.py           constantes (domínio, AoR das salas, servidor de conferências)
+#   encaminhamento.py   relay, pedidos em diálogo, envio para o servidor de conferências
 #
 # Estrutura obrigatória do KEMI (igual à dos labs): mod_init() devolve um
 # objeto com child_init, ksr_request_route, ksr_reply_route e ksr_onsend_route.
