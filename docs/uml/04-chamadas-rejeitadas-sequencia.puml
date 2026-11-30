@@ -1,0 +1,47 @@
+@startuml 04-chamadas-rejeitadas-sequencia
+!include _estilo.iuml
+title Cartão #4 · Chamadas rejeitadas e canceladas (T06–T08)
+autonumber "<b>F0"
+
+participant "terminal_manel\n<size:10>sip:manel@outro.operador</size>" as M
+participant "terminal_alice\n<size:10>sip:alice@acme.operador</size>" as A
+participant "kamailio\n<size:10>proxy · acme.operador:5060</size>" as K
+participant "terminal_bob\n<size:10>sip:bob@acme.operador</size>" as B
+
+note over M, B
+  Nenhum destes casos cria diálogo: só há respostas finais de erro (RFC 3261, 12.1).
+  O ACK a uma resposta de erro usa o MESMO branch do INVITE (faz parte da transação, 17.1.1.3).
+end note
+
+alt T06 · destino não registado
+  A -> K : INVITE sip:zeca@acme.operador
+  note right of K : lookup("location") falha
+  K --> A : 404 Not Found
+  A -> K : ACK (absorvido: um ACK nunca tem resposta)
+
+else T07 · origem de domínio externo
+  M -> K : INVITE sip:bob@acme.operador\nFrom: sip:manel@outro.operador
+  note right of K : kamailio.py: From ≠ *@acme.operador
+  K --> M : 403 Forbidden
+  M -> K : ACK (descartado)
+
+else T08 · método não suportado
+  A -> K : OPTIONS sip:bob@acme.operador
+  K --> A : 405 Method Not Allowed\nAllow: INVITE, ACK, BYE, CANCEL, REGISTER, MESSAGE, INFO
+
+else alice desiste antes de o bob atender (CANCEL, sem teste ainda)
+  A -> K : INVITE sip:bob@acme.operador
+  K -> B : INVITE sip:bob@IP:porta
+  B --> K : 180 Ringing
+  K --> A : 180 Ringing
+  A -> K : CANCEL
+  note right of K : t_check_trans() encontra o INVITE\nt_relay() propaga o CANCEL (RFC 3261, 16.10)
+  K --> A : 200 OK (ao CANCEL)
+  K -> B : CANCEL
+  B --> K : 200 OK (ao CANCEL)
+  B --> K : 487 Request Terminated
+  K -> B : ACK (gerado pelo tm)
+  K --> A : 487 Request Terminated
+  A -> K : ACK (absorvido)
+end
+@enduml

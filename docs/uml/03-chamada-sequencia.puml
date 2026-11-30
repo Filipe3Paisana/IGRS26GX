@@ -1,0 +1,53 @@
+@startuml 03-chamada-sequencia
+!include _estilo.iuml
+title Cartão #4 · Chamada alice → bob (T05): sequência, diálogo, transações e Connection State View
+autonumber "<b>F0"
+
+participant "terminal_alice\n<size:10>sip:alice@acme.operador</size>" as A
+participant "kamailio\n<size:10>proxy com estado · acme.operador:5060</size>" as K
+participant "terminal_bob\n<size:10>sip:bob@acme.operador</size>" as B
+
+== Pré-condição: alice e bob registados (diagrama 02) ==
+
+group Transação #1 · INVITE [alice↔kamailio branch=z9hG4bK628a1020 · kamailio↔bob branch=z9hG4bKb867.fa61…]
+  A -> K : INVITE sip:bob@acme.operador\n(SDP oferta)
+  K --> A : 100 Trying
+  note over K
+    chamada_basica():
+    lookup("location"): R-URI → sip:bob@IP:porta
+    record_route(); t_relay()
+  end note
+  K -> B : INVITE sip:bob@IP:porta\nRecord-Route: sip:kamailio;lr\n(SDP oferta)
+  note right of B #EDE7F9 : <b>CSV</b>  alice ●┄┄┄┄○ bob\noferta SDP enviada
+  B --> K : 180 Ringing (To tag)
+  K --> A : 180 Ringing
+  note over A, B #DDE6FF
+    <b>Diálogo #1</b> criado (early): Call-ID f557a3c68361@172.24.0.3
+    From tag ac44fc5a · To tag b3f8e286
+  end note
+  B --> K : 200 OK (SDP resposta)
+  K --> A : 200 OK (SDP resposta)
+  note over A, B #DDE6FF : <b>Diálogo #1</b> confirmado
+end
+
+group Transação #2 · ACK ao 200 [branch novo: z9hG4bK30bfdb9a · z9hG4bKb867.95ea…]
+  A -> K : ACK\nRoute: sip:kamailio;lr
+  note over K : pedido_em_dialogo():\nloose_route(); t_relay()
+  K -> B : ACK
+end
+
+autonumber stop
+A <-[#8A63D2,bold]> B : RTP direto alice ↔ bob (não passa no Kamailio)
+autonumber resume "<b>F0"
+note right of B #EDE7F9 : <b>CSV</b>  alice ●━━━━● bob\nmédia ativa
+
+group Transação #3 · BYE [z9hG4bKa9f64d86 · z9hG4bK8867.a129…]
+  A -> K : BYE\nRoute: sip:kamailio;lr
+  note over K : pedido_em_dialogo():\nloose_route(); t_relay()
+  K -> B : BYE
+  B --> K : 200 OK
+  K --> A : 200 OK
+end
+note over A, B #DDE6FF : <b>Diálogo #1</b> terminado
+note right of B #EDE7F9 : <b>CSV</b>  alice ●   ✕   ● bob\nmédia terminada
+@enduml
