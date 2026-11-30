@@ -1,0 +1,45 @@
+@startuml 00-arquitetura
+!include _estilo.iuml
+title ConferenceControl 2.0 · containers e protocolos (rede Docker "sipnet")
+
+actor "Operador ACME\n<size:10>cliente gnmic</size>" as op
+
+frame "rede Docker sipnet" {
+  node "terminal_alice\n<size:10>Twinkle · sip:alice@acme.operador</size>" as alice
+  node "terminal_bob\n<size:10>Twinkle · sip:bob@acme.operador</size>" as bob
+  node "terminal_leader  (a criar)\n<size:10>Twinkle · sip:leader@acme.operador</size>" as leader #FFF3F3
+  node "terminal_manel\n<size:10>Twinkle · sip:manel@outro.operador</size>" as manel
+
+  node "kamailio\n<size:10>acme.operador · UDP 5060</size>" as kam {
+    artifact "kamailio.py\n<size:10>encaminhamento (A)</size>" as kpy
+    artifact "registo.py · encaminhamento.py\n<size:10>(A)</size>" as reg
+    artifact "sala_comum.py · pin.py\n<size:10>(B)</size>" as b
+    artifact "sala_equipa.py\n<size:10>(C)</size>" as c
+    artifact "kpi.py\n<size:10>(D)</size>" as kpi
+    database "usrloc\n<size:10>tabela location</size>" as usrloc
+    storage "$shv\n<size:10>memória partilhada</size>" as shv
+  }
+
+  node "sems\n<size:10>sipnet.sems · UDP 5050 · app conference</size>" as sems
+  database "KPIs persistentes  (a criar, D)\n<size:10>Redis / SQLite / ficheiro</size>" as kpidb #FFF3F3
+  node "gnmi  (a criar, D)\n<size:10>servidor gNMI · gRPC</size>" as gnmi #FFF3F3
+}
+
+alice --> kam : SIP
+bob --> kam : SIP
+leader --> kam : SIP
+manel --> kam : SIP\n(recebe 403)
+kam --> sems : SIP\n(salas common / team)
+alice ..> bob : RTP (chamada básica)
+alice ..> sems : RTP (conferência)
+kpi --> kpidb : contadores
+gnmi --> kpidb : lê KPIs
+op --> gnmi : gNMI Get / Subscribe
+
+kpy --> reg
+kpy --> b
+kpy --> c
+reg --> usrloc
+c --> shv
+kpi --> shv
+@enduml

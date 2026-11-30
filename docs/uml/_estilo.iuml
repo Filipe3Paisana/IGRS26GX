@@ -1,0 +1,26 @@
+' Estilo comum a todos os diagramas (incluído com !include _estilo.iuml)
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam sequenceMessageAlign center
+skinparam ParticipantBackgroundColor #F4F4F4
+skinparam ParticipantBorderColor black
+skinparam ActorBackgroundColor #F4F4F4
+skinparam DatabaseBackgroundColor #F4F4F4
+skinparam NoteBackgroundColor #FFFBE0
+skinparam NoteBorderColor #C9B458
+skinparam SequenceGroupBorderColor #D0202A
+skinparam SequenceGroupHeaderFontColor #D0202A
+skinparam SequenceDividerBackgroundColor #EEEEEE
+skinparam SequenceBoxBackgroundColor #FAFAFA
+skinparam StateBackgroundColor #F4F4F4
+skinparam StateBorderColor black
+skinparam ArrowColor black
+skinparam titleFontSize 15
+hide footbox
+skinparam FrameBorderColor black
+skinparam NodeBorderColor black
+skinparam ArtifactBorderColor black
+skinparam StorageBorderColor black
+skinparam DatabaseBorderColor black

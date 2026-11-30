@@ -1,0 +1,28 @@
+@startuml 01-registo-estados
+!include _estilo.iuml
+title Cartão #3 · Estado de um AoR sip:<user>@acme.operador no registrar (usrloc "location")
+hide empty description
+
+state "Not_Registered" as NR
+state "Registered" as R
+state dominio <<choice>>
+state expires1 <<choice>>
+state expires2 <<choice>>
+
+[*] --> NR
+NR --> dominio : REGISTER
+dominio --> NR : [To ≠ *@acme.operador]\n/ 403 Forbidden
+dominio --> expires1 : [To = *@acme.operador]
+expires1 --> NR : [expires = 0]\n/ 404 Not Found
+expires1 --> R : [expires > 0]\n/ save(): guarda o Contact; 200 OK
+
+R --> expires2 : REGISTER
+expires2 --> NR : [expires = 0]\n/ save(): apaga o Contact; 200 OK
+expires2 --> R : [expires > 0]\n/ save(): renova; 200 OK
+R --> NR : after(expires)\n/ usrloc remove o Contact
+
+note bottom of NR
+  expires = parâmetro ;expires do Contact ou cabeçalho Expires
+  (RFC 3261, 10.2.1.1). "Contact: *" equivale a expires = 0.
+end note
+@enduml

@@ -42,8 +42,8 @@ https://trello.com/c/aSZ8kwe5
 - [x] Registo com sucesso (200 OK) guardando na base de dados – PR `feature/registo`
 - [x] Deregisto (Expires: 0) com 200 OK – PR `feature/registo`
 - [x] Deregisto de utilizador não registado (404 Not Found) – PR `feature/registo`
-- [ ] Diagrama de estados
-- [ ] Diagrama de sequência de mensagens
+- [x] Diagrama de estados – `docs/sprint1/03-registo.md`
+- [x] Diagrama de sequência de mensagens – `docs/sprint1/03-registo.md`
 - [ ] Teste + captura Wireshark  _(fichas T01–T04 e .pcap no PR; faltam os prints do Twinkle/Wireshark)_
 
 ## #4 · Chamadas de voz entre utilizadores · 3 SP · A (Filipe) · Sprint 1
@@ -55,7 +55,7 @@ https://trello.com/c/zKkOXEwJ
 - [x] INVITE para utilizador registado é encaminhado – PR `feature/registo`
 - [x] Destino não registado responde 404 Not Found (ou 480) – PR `feature/registo` (escolhido 404)
 - [x] BYE termina a sessão – PR `feature/registo`
-- [ ] Diagrama de sequência + Connection State View
+- [x] Diagrama de sequência + Connection State View – `docs/sprint1/04-chamadas.md`
 - [ ] Teste + captura Wireshark  _(fichas T05–T08 e .pcap no PR; faltam os prints do Twinkle/Wireshark)_
 
 ## #5 · Aceder à sala comum · 3 SP · B · Sprint 1

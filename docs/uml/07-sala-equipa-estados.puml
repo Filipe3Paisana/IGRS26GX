@@ -1,0 +1,32 @@
+@startuml 07-sala-equipa-estados
+!include _estilo.iuml
+title Cartões #8 e #9 (C) · Estado da sala de equipa sip:team@acme.operador – proposta de desenho
+hide empty description
+
+state "Fechada\n<size:10>$shv(sala_equipa_aberta) = 0</size>" as F
+state "Aberta" as AB {
+  state "Sem pedidos" as SP
+  state "À espera do leader\n<size:10>INVITE suspenso (t_suspend)</size>" as ESP
+  [*] --> SP
+  SP --> ESP : INVITE de utilizador ≠ leader\n/ t_suspend(); MESSAGE ao leader
+  ESP --> SP : INFO "#" do leader\n/ t_continue(): INVITE → SEMS
+  ESP --> SP : INFO "*" do leader\n/ 603 Decline; kpi.inc("pedidos_recusados_leader")
+  SP --> SP : BYE de utilizador\n/ BYE → SEMS
+}
+
+[*] --> F
+F --> F : INVITE de utilizador ≠ leader\n/ 503 Service Unavailable
+F --> AB : INVITE do leader\n/ INVITE → SEMS; $shv(sala_equipa_aberta) = 1
+AB --> F : BYE do leader\n/ BYE → SEMS; $shv(sala_equipa_aberta) = 0
+
+note right of F
+  Utilizador de domínio externo → 403 Forbidden
+  em qualquer estado (filtro de kamailio.py,
+  não muda o estado da sala).
+end note
+note bottom of AB
+  O enunciado assume que o leader é sempre o último a sair.
+  Pedidos em simultâneo: guardar cada pedido pendente em memória
+  partilhada ($shv ou htable), nunca em variáveis Python.
+end note
+@enduml

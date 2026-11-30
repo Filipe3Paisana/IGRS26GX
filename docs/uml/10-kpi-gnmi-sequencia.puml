@@ -1,0 +1,37 @@
+@startuml 10-kpi-gnmi-sequencia
+!include _estilo.iuml
+title Cartões #10 e #11 (D) · KPIs: contagem e consulta por gNMI – proposta de desenho
+
+participant "kamailio\n<size:10>kpi.py</size>" as K
+database "KPIs persistentes  (a criar)\n<size:10>Redis / SQLite / ficheiro</size>" as DB
+participant "gnmi  (a criar)\n<size:10>servidor gNMI</size>" as G
+actor "Operador ACME\n<size:10>gnmic</size>" as O
+
+== contagem: cada funcionalidade chama kpi.inc("nome") ==
+note over K
+  ex.: registos, registos_rejeitados, chamadas,
+  conferencias_comum, conferencias_falhadas,
+  pedidos_recusados_leader, ...
+end note
+K -> K : $shv(kpi_<nome>) += 1\n(não persistente, partilhado pelos processos)
+K -> DB : incrementar <nome>\n(persistente)
+
+== consulta pelo operador ==
+O -> G : GetRequest\npath: /conference-control/kpis (exemplo: depende do .yang)
+G -> DB : ler os valores
+DB --> G : valores
+G --> O : GetResponse (Notification com os KPIs)
+
+opt Subscribe (periódico)
+  O -> G : SubscribeRequest (mode STREAM, sample 10 s)
+  loop a cada intervalo
+    G -> DB : ler os valores
+    G --> O : SubscribeResponse (update)
+  end
+end
+
+note over K, O
+  Os valores em $shv só existem dentro do Kamailio: o servidor gNMI lê a cópia
+  persistente (ou pergunta ao Kamailio por RPC). O modelo dos dados é o .yang em docs/yang/.
+end note
+@enduml

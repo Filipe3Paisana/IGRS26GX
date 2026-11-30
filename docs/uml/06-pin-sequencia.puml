@@ -1,0 +1,28 @@
+@startuml 06-pin-sequencia
+!include _estilo.iuml
+title Cartão #6 (B) · Validação por PIN (MESSAGE para sip:validar@acme.operador) – proposta de desenho
+autonumber "<b>F0"
+
+participant "terminal_manel\n<size:10>sip:manel@outro.operador</size>" as M
+participant "terminal_alice\n<size:10>sip:alice@acme.operador</size>" as A
+participant "kamailio\n<size:10>acme.operador:5060</size>" as K
+
+note over M, K
+  MESSAGE (RFC 3428) não cria diálogo: é uma transação não-INVITE (pedido + resposta final, sem ACK).
+  O corpo (Content-Type: text/plain) é o PIN; está em $rb.
+end note
+
+alt PIN correto
+  A -> K : MESSAGE sip:validar@acme.operador\nContent-Type: text/plain\n\n0000
+  note right of K : kamailio.py → pin.tratar()\n$rb == "0000"\nkpi.inc("pin_validos")
+  K --> A : 200 OK
+else PIN errado
+  A -> K : MESSAGE sip:validar@acme.operador\n\n1234
+  note right of K : $rb ≠ "0000"\nkpi.inc("pin_invalidos")
+  K --> A : 403 Forbidden
+else domínio externo
+  M -> K : MESSAGE sip:validar@acme.operador\nFrom: sip:manel@outro.operador\n\n0000
+  note right of K : filtro de domínio em kamailio.py\n(nem chega a pin.py)
+  K --> M : 403 Forbidden
+end
+@enduml

@@ -1,0 +1,38 @@
+@startuml 02-registo-sequencia
+!include _estilo.iuml
+title Cartão #3 · Registo e deregisto (T01–T04)
+autonumber "<b>F0"
+
+participant "terminal\n<size:10>sip:<user>@<domínio></size>" as UA
+participant "kamailio\n<size:10>registrar · acme.operador:5060</size>" as K
+
+note over UA, K
+  REGISTER não cria diálogo (RFC 3261, 10.2): cada pedido + resposta é uma transação,
+  identificada pelo branch do Via. Branches reais das capturas em docs/sprint1/03-registo.md.
+end note
+
+alt T01 · registo (expires > 0)
+  UA -> K : REGISTER sip:acme.operador\nTo: sip:alice@acme.operador\nContact: sip:alice@IP:porta;expires=3600
+  note right of K : registo.tratar()\nsave("location") guarda o Contact
+  K --> UA : 200 OK\nContact: sip:alice@IP:porta;expires=3600
+
+else T02 · domínio externo
+  UA -> K : REGISTER sip:outro.operador\nTo: sip:manel@outro.operador
+  note right of K : kamailio.py: To ≠ *@acme.operador\n(nem chega a registo.py)
+  K --> UA : 403 Forbidden
+
+else T03 · deregisto de utilizador registado (expires = 0)
+  UA -> K : REGISTER sip:acme.operador\nTo: sip:bob@acme.operador\nContact: sip:bob@IP:porta;expires=3600
+  K --> UA : 200 OK (o bob fica registado)
+  UA -> K : REGISTER sip:acme.operador\nTo: sip:bob@acme.operador\nContact: sip:bob@IP:porta;expires=0
+  note right of K : registered_uri() = sim\nsave("location") apaga o Contact
+  K --> UA : 200 OK (sem Contact)
+
+else T04 · deregisto de utilizador não registado (expires = 0)
+  UA -> K : REGISTER sip:acme.operador\nTo: sip:carlos@acme.operador\nContact: sip:carlos@IP:porta;expires=0
+  note right of K : registered_uri() = não\nnada para remover
+  K --> UA : 404 Not Found
+  UA -> K : REGISTER sip:acme.operador\nTo: sip:bob@acme.operador (já desregistado no T03)\nContact: sip:bob@IP:porta;expires=0
+  K --> UA : 404 Not Found
+end
+@enduml

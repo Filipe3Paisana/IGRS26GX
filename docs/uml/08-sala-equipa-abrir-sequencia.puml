@@ -1,0 +1,46 @@
+@startuml 08-sala-equipa-abrir-sequencia
+!include _estilo.iuml
+title Cartão #8 (C) · Abrir e fechar a sala de equipa – proposta de desenho
+autonumber "<b>F0"
+
+participant "terminal_alice\n<size:10>sip:alice@acme.operador</size>" as A
+participant "terminal_leader  (a criar)\n<size:10>sip:leader@acme.operador</size>" as L
+participant "terminal_manel\n<size:10>sip:manel@outro.operador</size>" as M
+participant "kamailio\n<size:10>acme.operador:5060</size>" as K
+participant "sems\n<size:10>sipnet.sems:5050</size>" as S
+
+== sala fechada: alice tenta entrar ==
+A -> K : INVITE sip:team@acme.operador
+note right of K : sala_equipa.tratar()\n$shv(sala_equipa_aberta) = 0
+K --> A : 503 Service Unavailable
+A -> K : ACK
+
+== o leader abre a sala ==
+L -> K : INVITE sip:team@acme.operador (SDP)
+K --> L : 100 Trying
+note right of K
+  $fU == config.LEADER
+  $shv(sala_equipa_aberta) = 1
+  encaminhamento.encaminhar_para_servidor_conf("team")
+end note
+K -> S : INVITE sip:team@sipnet.sems:5050 (SDP)
+S --> K : 200 OK
+K --> L : 200 OK
+L -> K : ACK (Route: kamailio)
+K -> S : ACK
+autonumber stop
+L <-[#8A63D2,bold]> S : RTP leader ↔ SEMS
+autonumber resume "<b>F0"
+
+== manel (outro.operador) tenta entrar ==
+M -> K : INVITE sip:team@acme.operador
+K --> M : 403 Forbidden
+M -> K : ACK
+
+== o leader sai (é sempre o último): a sala fecha ==
+L -> K : BYE (Route: kamailio)
+note right of K : $fU == leader\n$shv(sala_equipa_aberta) = 0\npedido_em_dialogo()
+K -> S : BYE
+S --> K : 200 OK
+K --> L : 200 OK
+@enduml
