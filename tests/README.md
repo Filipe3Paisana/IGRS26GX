@@ -43,7 +43,9 @@ docker run -d --rm --network sipnet --hostname sipnet.bob \
   -v "$T/.asoundrc:/root/.asoundrc:ro" --entrypoint sh twinkle:igrs_2026 -c \
   'mkdir -p /root/.twinkle && cp -R /tmp/twinkle/* /root/.twinkle/ &&
    (sleep 2; echo register; echo "auto_answer -a on"; sleep 30; echo quit) | /usr/local/bin/twinkle -c'
-# leader: regista-se, liga ao bob, envia o DTMF # (vai num SIP INFO) e desliga
+# leader: regista-se, liga ao bob, envia o DTMF # (vai num SIP INFO) e desliga.
+# Numa chamada normal o Kamailio reencaminha o INFO para o bob (200 OK); só no diálogo
+# com a sala de equipa (To = sip:team@acme.operador) é que o INFO vai para tratar_dtmf().
 docker run --rm --network sipnet --hostname sipnet.leader \
   -v "$T/Leader.cfg:/tmp/twinkle/Leader.cfg:ro" -v "$T/twinkle_leader.sys:/tmp/twinkle/twinkle.sys:ro" \
   -v "$T/.asoundrc:/root/.asoundrc:ro" --entrypoint sh twinkle:igrs_2026 -c \

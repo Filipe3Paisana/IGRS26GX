@@ -23,7 +23,7 @@ L --> K : 200 OK
 
 alt o leader aceita (tecla #)
   L -> K : INFO (no diálogo leader ↔ SEMS)\nContent-Type: application/dtmf-relay\n\nSignal=#
-  note right of K : kamailio.py: INFO do leader\n→ sala_equipa.tratar_dtmf()
+  note right of K : kamailio.py: INFO do leader no diálogo\ncom a sala (To = team) → sala_equipa.tratar_dtmf()
   K --> L : 200 OK
   note right of K : t_continue(): retoma o INVITE da alice\nencaminhar_para_servidor_conf("team")
   K -> S : INVITE sip:team@sipnet.sems:5050 (SDP)
