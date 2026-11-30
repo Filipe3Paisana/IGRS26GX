@@ -3,6 +3,7 @@
 import KSR as KSR
 
 import config
+import encaminhamento
 import kpi
 
 sala_aberta = False         # estado da sala (o leader "abre" com o seu INVITE)
@@ -14,7 +15,10 @@ def tratar(msg):
 
     Comportamento esperado:
       - INVITE do leader (sip:<config.LEADER>@acme.operador) -> encaminhar para o
-        servidor de conferências; a sala fica "aberta"
+        servidor de conferências com
+        encaminhamento.encaminhar_para_servidor_conf(config.SALA_EQUIPA);
+        a sala fica "aberta"
+      - ACK/BYE do diálogo (To com tag, $tt) -> encaminhamento.pedido_em_dialogo(metodo)
       - INVITE de outro utilizador acme:
           * sala fechada -> 503 Service Unavailable
           * sala aberta  -> suspender a transação e enviar SIP MESSAGE ao leader:

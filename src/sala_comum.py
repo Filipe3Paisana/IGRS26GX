@@ -3,6 +3,7 @@
 import KSR as KSR
 
 import config
+import encaminhamento
 import kpi
 
 
@@ -10,10 +11,10 @@ def tratar(msg):
     """Pedidos relativos à sala comum (To ou From = sip:common@acme.operador).
 
     Comportamento esperado:
-      - INVITE de utilizador acme -> encaminhar para o servidor de conferências
-        (R-URI sip:common@<config.SERVIDOR_CONF_HOST>:<config.SERVIDOR_CONF_PORTA>,
-        Record-Route e t_relay), p.ex. kpi.inc("conferencias_comum")
-      - ACK/BYE/CANCEL do diálogo -> encaminhar (loose_route + t_relay)
+      - INVITE de utilizador acme -> encaminhar para o servidor de conferências:
+        encaminhamento.encaminhar_para_servidor_conf(config.SALA_COMUM)
+        p.ex. kpi.inc("conferencias_comum")
+      - ACK/BYE do diálogo (To com tag, $tt) -> encaminhamento.pedido_em_dialogo(metodo)
       - utilizador de domínio externo -> 403 Forbidden (já garantido pela
         verificação de domínio em kamailio.py)
       - servidor de conferências não responde -> contar falha,

@@ -7,6 +7,7 @@ import re
 import KSR as KSR
 
 import config
+import encaminhamento
 import kpi
 
 
@@ -84,42 +85,6 @@ def tratar(msg):
 METODOS_SUPORTADOS = "INVITE, ACK, BYE, CANCEL, REGISTER, MESSAGE, INFO"
 
 
-def relay():
-    """Encaminha com estado (módulo tm), como no lab #4. Se o encaminhamento
-    falhar logo (ex.: destino impossível de resolver), o tm responde com erro."""
-    if KSR.tm.t_relay() < 0:
-        KSR.sl.send_reply(500, "Server Internal Error")
-    return 1
-
-
-def pedido_em_dialogo(metodo):
-    """ACK, BYE, re-INVITE, ... de uma chamada já estabelecida (o To tem tag).
-
-    Como no pedido inicial fizemos record_route(), os pedidos seguintes do diálogo
-    trazem um cabeçalho Route a apontar para este proxy e o R-URI é o Contact do
-    outro terminal (RFC 3261, 12.2.1.1 e 16.12). O loose_route() consome o Route
-    e basta reencaminhar.
-    """
-    if KSR.rr.loose_route() > 0:
-        return relay()
-
-    if metodo == "ACK":
-        # ACK de uma resposta negativa (ex.: 404) que pertence a uma transação
-        # já conhecida: o tm absorve-o ou encaminha-o. Se não pertencer a nenhuma
-        # (p.ex. ACK a um 404 gerado aqui pelo sl), descarta-se: um ACK nunca tem
-        # resposta (RFC 3261, 17.1.1.3).
-        if KSR.tm.t_check_trans() > 0:
-            KSR.tm.t_relay()
-        return 1
-
-    # Sem Route (o terminal não respeitou o Record-Route): comportamento do lab #4,
-    # localizar o destino pelo R-URI.
-    if KSR.registrar.lookup(config.TABELA_REGISTOS) == 1:
-        return relay()
-    KSR.sl.send_reply(404, "Not Found")
-    return 1
-
-
 def chamada_basica(msg):
     """Chamadas de voz entre utilizadores acme (INVITE / ACK / BYE / CANCEL).
 
@@ -139,13 +104,13 @@ def chamada_basica(msg):
 
     # Pedidos dentro de um diálogo já existente (o To tem tag)
     if KSR.pv.get("$tt") is not None:
-        return pedido_em_dialogo(metodo)
+        return encaminhamento.pedido_em_dialogo(metodo)
 
     # CANCEL: cancela um INVITE ainda sem resposta final. O tm associa-o à
     # transação do INVITE e propaga-o ao destino (RFC 3261, 9.2 e 16.10).
     if metodo == "CANCEL":
         if KSR.tm.t_check_trans() > 0:
-            return relay()
+            return encaminhamento.relay()
         KSR.sl.send_reply(481, "Call/Transaction Does Not Exist")
         return 1
 
@@ -177,4 +142,4 @@ def chamada_basica(msg):
     KSR.info("  lookup: R-URI passou a %s\n" % KSR.pv.get("$ru"))
     kpi.inc("chamadas")
     KSR.rr.record_route()
-    return relay()
+    return encaminhamento.relay()
