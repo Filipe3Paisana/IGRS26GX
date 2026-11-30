@@ -11,11 +11,15 @@
 5. **Constantes partilhadas** (domínio, AoR das salas, endereço do servidor de
    conferências) estão só em `src/config.py`. Não as repitas noutros ficheiros.
 6. **KPIs:** qualquer módulo conta eventos com `kpi.inc("nome_do_kpi")`.
-7. **Testes:** cada funcionalidade tem em `tests/` um `.md` com objetivo, passos,
+7. **Estado partilhado:** o Kamailio corre vários processos e cada um tem a sua cópia
+   das variáveis Python. Estado que tenha de ser comum (sala aberta/fechada, pedidos
+   pendentes, contadores) vai para `$shv` (`KSR.pv.geti/seti("$shv(nome)")`), declarado
+   com `shvset` em `config/kamailio.cfg`, como no lab #5. Pede ao A para declarar.
+8. **Testes:** cada funcionalidade tem em `tests/` um `.md` com objetivo, passos,
    resultado esperado (código SIP) e o nome da captura `.pcap` em `tests/captures/`.
-8. **Definition of Done:** uma tarefa só fecha no Trello quando tem código no `main`,
+9. **Definition of Done:** uma tarefa só fecha no Trello quando tem código no `main`,
    diagramas em `docs/` e um teste com captura.
-9. Comentários e documentação em português de Portugal.
+10. Comentários e documentação em português de Portugal.
 
 ## Fluxo Git básico
 

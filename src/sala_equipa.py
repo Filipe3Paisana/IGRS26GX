@@ -6,8 +6,16 @@ import config
 import encaminhamento
 import kpi
 
-sala_aberta = False         # estado da sala (o leader "abre" com o seu INVITE)
-pedidos_pendentes = {}      # AoR do utilizador -> transação à espera da decisão do leader
+# ATENÇÃO – estado partilhado: NÃO guardar o estado da sala em variáveis Python
+# globais. O Kamailio corre vários processos (children=4) e cada um tem a sua
+# cópia, por isso o INVITE do leader e o INVITE de outro utilizador podem "ver"
+# valores diferentes. Usar memória partilhada ($shv), como no lab #5:
+SHV_SALA_ABERTA = "$shv(sala_equipa_aberta)"   # 0 fechada / 1 aberta (iniciada em kamailio.cfg)
+#   KSR.pv.seti(SHV_SALA_ABERTA, 1)             abrir a sala
+#   KSR.pv.geti(SHV_SALA_ABERTA) == 1           a sala está aberta?
+# O pedido pendente (quem quer entrar + transação suspensa) também tem de ficar em
+# memória partilhada: mais variáveis $shv declaradas em kamailio.cfg ou, para vários
+# pedidos ao mesmo tempo, o módulo htable (dicionário partilhado). Pedir ao A.
 
 
 def tratar(msg):
