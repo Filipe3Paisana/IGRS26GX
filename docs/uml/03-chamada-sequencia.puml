@@ -7,17 +7,17 @@ participant "terminal_alice\n<size:10>sip:alice@acme.operador</size>" as A
 participant "kamailio\n<size:10>proxy com estado · acme.operador:5060</size>" as K
 participant "terminal_bob\n<size:10>sip:bob@acme.operador</size>" as B
 
-== Pré-condição: alice e bob registados (diagrama 02) ==
+== Pré-condição: bob registado (diagrama 02); a alice só tem de ser de acme.operador ==
 
 group Transação #1 · INVITE [alice↔kamailio branch=z9hG4bK628a1020 · kamailio↔bob branch=z9hG4bKb867.fa61…]
   A -> K : INVITE sip:bob@acme.operador\n(SDP oferta)
-  K --> A : 100 Trying
   note over K
     chamada_basica():
-    lookup("location"): R-URI → sip:bob@IP:porta
-    record_route(); t_relay()
+    lookup("location"): R-URI → sip:bob@172.24.0.3:5072
+    record_route(); t_relay(): o tm responde 100 Trying e reencaminha
   end note
-  K -> B : INVITE sip:bob@IP:porta\nRecord-Route: sip:kamailio;lr\n(SDP oferta)
+  K --> A : 100 Trying
+  K -> B : INVITE sip:bob@172.24.0.3:5072\nRecord-Route: <sip:172.24.0.2;lr;ftag=ac44fc5a>\n(SDP oferta)
   note right of B #EDE7F9 : <b>CSV</b>  alice ●┄┄┄┄○ bob\noferta SDP enviada
   B --> K : 180 Ringing (To tag)
   K --> A : 180 Ringing
@@ -31,7 +31,7 @@ group Transação #1 · INVITE [alice↔kamailio branch=z9hG4bK628a1020 · kamai
 end
 
 group Transação #2 · ACK ao 200 [branch novo: z9hG4bK30bfdb9a · z9hG4bKb867.95ea…]
-  A -> K : ACK\nRoute: sip:kamailio;lr
+  A -> K : ACK\nRoute: <sip:172.24.0.2;lr;ftag=ac44fc5a>
   note over K : pedido_em_dialogo():\nloose_route(); t_relay()
   K -> B : ACK
 end
@@ -42,7 +42,7 @@ autonumber resume "<b>F0"
 note right of B #EDE7F9 : <b>CSV</b>  alice ●━━━━● bob\nmédia ativa
 
 group Transação #3 · BYE [z9hG4bKa9f64d86 · z9hG4bK8867.a129…]
-  A -> K : BYE\nRoute: sip:kamailio;lr
+  A -> K : BYE\nRoute: <sip:172.24.0.2;lr;ftag=ac44fc5a>
   note over K : pedido_em_dialogo():\nloose_route(); t_relay()
   K -> B : BYE
   B --> K : 200 OK

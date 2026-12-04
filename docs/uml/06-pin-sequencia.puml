@@ -1,28 +1,61 @@
 @startuml 06-pin-sequencia
 !include _estilo.iuml
-title Cartão #6 (B) · Validação por PIN (MESSAGE para sip:validar@acme.operador) – proposta de desenho
+title Cartão #6 (B) · Acesso por PIN, alternativa ao domínio (MESSAGE para sip:validar@acme.operador) – proposta de desenho
 autonumber "<b>F0"
 
 participant "terminal_manel\n<size:10>sip:manel@outro.operador</size>" as M
-participant "terminal_alice\n<size:10>sip:alice@acme.operador</size>" as A
 participant "kamailio\n<size:10>acme.operador:5060</size>" as K
+participant "sems\n<size:10>sipnet.sems:5050</size>" as S
 
-note over M, K
+note over M, S
+  Acesso às salas = domínio acme.operador OU PIN validado (as duas formas do enunciado, "em alternativa").
+  O PIN serve a quem NÃO é de acme.operador: um utilizador acme já tem acesso pelo domínio.
+  O REGISTER e as chamadas básicas continuam só para acme.operador (403 aos outros, diagramas 02 e 04).
   MESSAGE (RFC 3428) não cria diálogo: é uma transação não-INVITE (pedido + resposta final, sem ACK).
-  O corpo (Content-Type: text/plain) é o PIN; está em $rb.
 end note
 
-alt PIN correto
-  A -> K : MESSAGE sip:validar@acme.operador\nContent-Type: text/plain\n\n0000
-  note right of K : kamailio.py → pin.tratar()\n$rb == "0000"\nkpi.inc("pin_validos")
-  K --> A : 200 OK
-else PIN errado
-  A -> K : MESSAGE sip:validar@acme.operador\n\n1234
-  note right of K : $rb ≠ "0000"\nkpi.inc("pin_invalidos")
-  K --> A : 403 Forbidden
-else domínio externo
-  M -> K : MESSAGE sip:validar@acme.operador\nFrom: sip:manel@outro.operador\n\n0000
-  note right of K : filtro de domínio em kamailio.py\n(nem chega a pin.py)
-  K --> M : 403 Forbidden
-end
+== sem PIN: o manel tenta entrar na sala comum ==
+M -> K : INVITE sip:common@acme.operador\nFrom: sip:manel@outro.operador
+note right of K : kamailio.py: domínio ≠ acme.operador e\nsip:manel@outro.operador não está na htable "pin"
+K --> M : 403 Forbidden
+M -> K : ACK
+
+== PIN errado ==
+M -> K : MESSAGE sip:validar@acme.operador\nContent-Type: text/plain\n(corpo: 1234)
+note right of K
+  kamailio.py deixa passar o MESSAGE para validar
+  vindo de qualquer domínio → pin.tratar()
+  $rb ≠ "0000" → kpi.inc("pin_invalidos")
+end note
+K --> M : 403 Forbidden
+
+== PIN correto ==
+M -> K : MESSAGE sip:validar@acme.operador\nContent-Type: text/plain\n(corpo: 0000)
+note right of K
+  pin.tratar(): $rb == "0000"
+  htable "pin": $sht(pin=>sip:manel@outro.operador) = 1
+  kpi.inc("pin_validos")
+end note
+K --> M : 200 OK
+
+== com PIN: o manel entra na sala comum ==
+M -> K : INVITE sip:common@acme.operador (SDP)\nFrom: sip:manel@outro.operador
+note right of K : kamailio.py: domínio ≠ acme.operador, mas o AoR\nestá na htable "pin" → sala_comum.tratar() (diagrama 05)
+K --> M : 100 Trying
+K -> S : INVITE sip:common@sipnet.sems:5050 (SDP)
+S --> K : 200 OK (SDP do SEMS)
+K --> M : 200 OK (SDP do SEMS)
+M -> K : ACK (Route: kamailio)
+K -> S : ACK
+autonumber stop
+M <-[#8A63D2,bold]> S : RTP manel ↔ SEMS
+autonumber resume "<b>F0"
+note right of S #EDE7F9 : <b>CSV</b>  manel ●━━● SEMS
+
+note over M, S
+  O que muda no código: kamailio.py (A) deixa de rejeitar logo pelo domínio o MESSAGE para validar e os
+  pedidos às salas de AoR validados; kamailio.cfg carrega o módulo htable, p.ex.
+  modparam("htable", "htable", "pin=>size=8;autoexpire=3600") (memória partilhada por todos os processos).
+  Na sala de equipa, um AoR validado por PIN conta como "utilizador ≠ leader": precisa da aprovação do leader.
+end note
 @enduml

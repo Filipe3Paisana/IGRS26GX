@@ -9,37 +9,54 @@ participant "terminal_leader\n<size:10>sip:leader@acme.operador</size>" as L
 participant "sems\n<size:10>sipnet.sems:5050</size>" as S
 
 == Pré-condição: sala aberta (leader em conferência no SEMS, diagrama 08) ==
+autonumber stop
+note right of S #EDE7F9 : <b>CSV</b>  leader ●━━● SEMS
+autonumber resume "<b>F0"
 
 A -> K : INVITE sip:team@acme.operador (SDP)
-K --> A : 100 Trying
 note right of K
   sala aberta e $fU ≠ leader
-  t_suspend(): guarda a transação do INVITE
-  pedido pendente (AoR, índice, label) em $shv/htable
+  t_newtran(); t_suspend(): suspende a transação do INVITE e
+  responde 100 Trying (o timer da transação continua a correr)
+  pedido pendente (AoR, índice, label) numa htable
 end note
+K --> A : 100 Trying
 K -> L : MESSAGE sip:leader@IP:porta\n"sip:alice@acme.operador pretende aceder à sala da equipa"
 note right of L : gerado pelo Kamailio (módulo uac);\nR-URI = Contact do leader (lookup)
 L --> K : 200 OK
 
 alt o leader aceita (tecla #)
-  L -> K : INFO (no diálogo leader ↔ SEMS)\nContent-Type: application/dtmf-relay\n\nSignal=#
+  L -> K : INFO (no diálogo leader ↔ SEMS)\nContent-Type: application/dtmf-relay\nSignal=#
   note right of K : kamailio.py: INFO do leader no diálogo\ncom a sala (To = team) → sala_equipa.tratar_dtmf()
   K --> L : 200 OK
-  note right of K : t_continue(): retoma o INVITE da alice\nencaminhar_para_servidor_conf("team")
+  note right of K : t_continue(): retoma o INVITE da alice\nencaminhar_para_servidor_conf("team")\napaga o pedido pendente
   K -> S : INVITE sip:team@sipnet.sems:5050 (SDP)
-  S --> K : 200 OK
-  K --> A : 200 OK
+  S --> K : 200 OK (SDP do SEMS)
+  K --> A : 200 OK (SDP do SEMS)
   A -> K : ACK (Route: kamailio)
   K -> S : ACK
   autonumber stop
   A <-[#8A63D2,bold]> S : RTP alice ↔ SEMS
+  note right of S #EDE7F9 : <b>CSV</b>  leader ━●━ alice\n(o SEMS mistura o áudio)
   autonumber resume "<b>F0"
 
 else o leader rejeita (tecla *)
-  L -> K : INFO (no diálogo leader ↔ SEMS)\n\nSignal=*
+  L -> K : INFO (no diálogo leader ↔ SEMS)\nContent-Type: application/dtmf-relay\nSignal=*
   K --> L : 200 OK
-  note right of K : t_continue() → responde 603\nkpi.inc("pedidos_recusados_leader")
+  note right of K : t_continue() → responde 603\nkpi.inc("pedidos_recusados_leader")\napaga o pedido pendente
   K --> A : 603 Decline
+  A -> K : ACK
+
+else o leader não decide a tempo
+  note right of K : o timer da transação suspensa expira:\no tm responde 408 e corre a failure route\n(registada com t_on_failure() antes do t_suspend())\n→ apaga o pedido pendente
+  K --> A : 408 Request Timeout
+  A -> K : ACK
+
+else a alice desiste antes da decisão
+  A -> K : CANCEL
+  note right of K : t_check_trans() encontra o INVITE suspenso\n→ apaga o pedido pendente
+  K --> A : 200 OK (ao CANCEL)
+  K --> A : 487 Request Terminated
   A -> K : ACK
 end
 

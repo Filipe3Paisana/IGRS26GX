@@ -24,8 +24,9 @@ O cliente regista o bob, que atende automaticamente; a alice envia INVITE, ACK e
 | F10–F11 | alice → proxy → bob | `BYE` com `Route` |
 | F12–F13 | bob → proxy → alice | `200 OK` |
 
-Diálogo: Call-ID + tag do From (alice) + tag do To (bob), criado no 200 OK do INVITE e terminado no
-200 OK do BYE. Transações: INVITE (F1–F7), ACK (F8–F9, sem resposta) e BYE (F10–F13).
+Diálogo: Call-ID + tag do From (alice) + tag do To (bob). É criado (*early*) no 180 Ringing, que já traz
+a tag do To (RFC 3261, 12.1), fica confirmado no 200 OK do INVITE e termina com o BYE e o seu 200 OK.
+Transações: INVITE (F1–F7), ACK (F8–F9, sem resposta) e BYE (F10–F13).
 
 ## Resultado esperado
 **200 OK** ao INVITE e ao BYE. KPI `chamadas` +1.

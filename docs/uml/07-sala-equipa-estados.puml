@@ -4,29 +4,49 @@ title Cartões #8 e #9 (C) · Estado da sala de equipa sip:team@acme.operador �
 hide empty description
 
 state "Fechada\n<size:10>$shv(sala_equipa_aberta) = 0</size>" as F
-state "Aberta" as AB {
+state "A abrir\n<size:10>INVITE do leader enviado ao SEMS</size>" as AA
+state "Aberta\n<size:10>$shv(sala_equipa_aberta) = 1</size>" as AB {
   state "Sem pedidos" as SP
   state "À espera do leader\n<size:10>INVITE suspenso (t_suspend)</size>" as ESP
   [*] --> SP
-  SP --> ESP : INVITE de utilizador ≠ leader\n/ t_suspend(); MESSAGE ao leader
-  ESP --> SP : INFO "#" do leader\n/ t_continue(): INVITE → SEMS
-  ESP --> SP : INFO "*" do leader\n/ 603 Decline; kpi.inc("pedidos_recusados_leader")
+  SP --> ESP : INVITE de utilizador ≠ leader\n/ t_newtran(); t_suspend() (envia 100 Trying);\nMESSAGE ao leader
+  ESP --> SP : INFO "#" do leader\n/ 200 OK; t_continue(): INVITE → SEMS
+  ESP --> SP : INFO "*" do leader\n/ 200 OK; 603 Decline;\nkpi.inc("pedidos_recusados_leader")
+  ESP --> SP : o leader não decide a tempo\n/ o tm responde 408 Request Timeout
+  ESP --> SP : CANCEL do utilizador\n/ 200 OK ao CANCEL; 487 Request Terminated
   SP --> SP : BYE de utilizador\n/ BYE → SEMS
 }
 
 [*] --> F
 F --> F : INVITE de utilizador ≠ leader\n/ 503 Service Unavailable
-F --> AB : INVITE do leader\n/ INVITE → SEMS; $shv(sala_equipa_aberta) = 1
+F --> AA : INVITE do leader\n/ t_on_reply(); INVITE → SEMS
+AA --> AB : 200 OK do SEMS\n/ $shv(sala_equipa_aberta) = 1
+AA --> F : erro ou timeout do SEMS\n/ resposta de erro ao leader;\nkpi.inc("conferencias_falhadas")
+AA --> F : CANCEL do leader\n/ 487 Request Terminated
 AB --> F : BYE do leader\n/ BYE → SEMS; $shv(sala_equipa_aberta) = 0
 
-note right of F
-  Utilizador de domínio externo → 403 Forbidden
-  em qualquer estado (filtro de kamailio.py,
-  não muda o estado da sala).
+note left of F
+  Utilizador de domínio externo sem PIN validado
+  → 403 Forbidden em qualquer estado (filtro de
+  kamailio.py, não muda o estado da sala).
+  Com PIN validado (diagrama 06) conta como
+  "utilizador ≠ leader".
+  Em "A abrir" a sala ainda está fechada:
+  os outros utilizadores recebem 503.
+end note
+note right of AA
+  A sala só abre quando chega o 200 OK do SEMS
+  (onreply route registada com KSR.tm.t_on_reply()
+  antes do t_relay()). Se o SEMS falhar, não fica
+  uma sala "aberta" sem o leader lá dentro.
 end note
 note bottom of AB
+  Ao sair de "À espera do leader" (qualquer transição) apaga-se o pedido pendente;
+  senão, um "#" mais tarde faz t_continue() de uma transação que já terminou.
+  INFO "#" ou "*" do leader sem pedido pendente: 200 OK e ignora-se.
+  O t_suspend() mantém o timer da transação a correr: é ele que gera o 408.
+  Pedidos em simultâneo: guardar cada pedido pendente (AoR, índice e label da transação)
+  em memória partilhada (htable), nunca em variáveis Python.
   O enunciado assume que o leader é sempre o último a sair.
-  Pedidos em simultâneo: guardar cada pedido pendente em memória
-  partilhada ($shv ou htable), nunca em variáveis Python.
 end note
 @enduml

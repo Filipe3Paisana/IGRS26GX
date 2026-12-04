@@ -17,22 +17,31 @@ A -> K : ACK
 
 == o leader abre a sala ==
 L -> K : INVITE sip:team@acme.operador (SDP)
-K --> L : 100 Trying
 note right of K
-  $fU == config.LEADER
-  $shv(sala_equipa_aberta) = 1
+  sala_equipa.tratar(): $fU == config.LEADER
+  KSR.tm.t_on_reply(...) (para ver o 200 OK do SEMS)
   encaminhamento.encaminhar_para_servidor_conf("team")
+  (o t_relay() responde 100 Trying e reencaminha)
 end note
+K --> L : 100 Trying
 K -> S : INVITE sip:team@sipnet.sems:5050 (SDP)
-S --> K : 200 OK
-K --> L : 200 OK
+note right of S #EDE7F9 : <b>CSV</b>  leader ●┄┄○ SEMS\noferta SDP enviada
+S --> K : 200 OK (SDP do SEMS)
+note right of K
+  onreply route: 200 OK do SEMS
+  → $shv(sala_equipa_aberta) = 1 (só agora a sala abre)
+  → kpi.inc("conferencias_equipa")
+  Erro ou timeout do SEMS: a sala continua fechada (diagrama 07)
+end note
+K --> L : 200 OK (SDP do SEMS)
 L -> K : ACK (Route: kamailio)
 K -> S : ACK
 autonumber stop
 L <-[#8A63D2,bold]> S : RTP leader ↔ SEMS
 autonumber resume "<b>F0"
+note right of S #EDE7F9 : <b>CSV</b>  leader ●━━● SEMS\nsala aberta
 
-== manel (outro.operador) tenta entrar ==
+== manel (outro.operador, sem PIN validado) tenta entrar ==
 M -> K : INVITE sip:team@acme.operador
 K --> M : 403 Forbidden
 M -> K : ACK
@@ -43,4 +52,5 @@ note right of K : $fU == leader\n$shv(sala_equipa_aberta) = 0\npedido_em_dialogo
 K -> S : BYE
 S --> K : 200 OK
 K --> L : 200 OK
+note right of S #EDE7F9 : <b>CSV</b>  leader ●  ✕  ● SEMS\nmédia terminada, sala fechada
 @enduml

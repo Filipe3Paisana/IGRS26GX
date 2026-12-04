@@ -9,7 +9,8 @@ participant "kamailio\n<size:10>proxy · acme.operador:5060</size>" as K
 participant "terminal_bob\n<size:10>sip:bob@acme.operador</size>" as B
 
 note over M, B
-  Nenhum destes casos cria diálogo: só há respostas finais de erro (RFC 3261, 12.1).
+  T06–T08 não criam diálogo: só há respostas finais de erro (RFC 3261, 12.1).
+  No CANCEL, o 180 do bob cria um diálogo early, que o 487 termina (12.1 e 12.3).
   O ACK a uma resposta de erro usa o MESMO branch do INVITE (faz parte da transação, 17.1.1.3).
 end note
 
@@ -23,7 +24,7 @@ else T07 · origem de domínio externo
   M -> K : INVITE sip:bob@acme.operador\nFrom: sip:manel@outro.operador
   note right of K : kamailio.py: From ≠ *@acme.operador
   K --> M : 403 Forbidden
-  M -> K : ACK (descartado)
+  M -> K : ACK (absorvido)
 
 else T08 · método não suportado
   A -> K : OPTIONS sip:bob@acme.operador
@@ -31,9 +32,11 @@ else T08 · método não suportado
 
 else alice desiste antes de o bob atender (CANCEL, sem teste ainda)
   A -> K : INVITE sip:bob@acme.operador
+  K --> A : 100 Trying
   K -> B : INVITE sip:bob@IP:porta
-  B --> K : 180 Ringing
+  B --> K : 180 Ringing (To tag)
   K --> A : 180 Ringing
+  note over A, B #DDE6FF : diálogo early criado pelo 180 (To tag do bob)
   A -> K : CANCEL
   note right of K : t_check_trans() encontra o INVITE\nt_relay() propaga o CANCEL (RFC 3261, 16.10)
   K --> A : 200 OK (ao CANCEL)
@@ -42,6 +45,7 @@ else alice desiste antes de o bob atender (CANCEL, sem teste ainda)
   B --> K : 487 Request Terminated
   K -> B : ACK (gerado pelo tm)
   K --> A : 487 Request Terminated
+  note over A, B #DDE6FF : o 487 termina o diálogo early (RFC 3261, 12.3)
   A -> K : ACK (absorvido)
 end
 @enduml

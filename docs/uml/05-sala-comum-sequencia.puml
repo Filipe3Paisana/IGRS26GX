@@ -11,16 +11,17 @@ participant "sems\n<size:10>servidor de conferências · sipnet.sems:5050</size>
 
 == alice entra na sala comum ==
 A -> K : INVITE sip:common@acme.operador (SDP)
-K --> A : 100 Trying
 note right of K
   sala_comum.tratar():
+  KSR.tm.t_on_reply(...) e KSR.tm.t_on_failure(...)
   encaminhamento.encaminhar_para_servidor_conf("common")
   R-URI → sip:common@sipnet.sems:5050
-  record_route(); t_relay()
-  kpi.inc("conferencias_comum")
+  record_route(); t_relay(): responde 100 Trying e reencaminha
 end note
+K --> A : 100 Trying
 K -> S : INVITE sip:common@sipnet.sems:5050 (SDP)
 S --> K : 200 OK (SDP do SEMS)
+note right of K : onreply route: 200 OK do SEMS\n→ kpi.inc("conferencias_comum")\n(só conta as que correm bem)
 K --> A : 200 OK (SDP do SEMS)
 A -> K : ACK (Route: kamailio)
 K -> S : ACK
@@ -42,9 +43,9 @@ B <-[#8A63D2,bold]> S : RTP bob ↔ SEMS
 autonumber resume "<b>F0"
 note right of S #EDE7F9 : <b>CSV</b>  alice ━●━ bob\n(o SEMS mistura o áudio)
 
-== manel (outro.operador) tenta entrar ==
+== manel (outro.operador, sem PIN validado) tenta entrar ==
 M -> K : INVITE sip:common@acme.operador\nFrom: sip:manel@outro.operador
-note right of K : kamailio.py: domínio externo
+note right of K : kamailio.py: domínio externo e sem PIN\n(com PIN validado entrava, diagrama 06)
 K --> M : 403 Forbidden
 M -> K : ACK
 
@@ -54,14 +55,38 @@ note right of K : sala_comum.tratar() com $tt:\nencaminhamento.pedido_em_dialogo
 K -> S : BYE
 S --> K : 200 OK
 K --> A : 200 OK
+note right of S #EDE7F9 : <b>CSV</b>  bob ●━━● SEMS\n(a alice saiu)
 
-== falha: o servidor de conferências não responde ==
+== falha: servidor de conferências indisponível ou falha na rede ==
 B -> K : INVITE sip:common@acme.operador
-K -> S : INVITE (retransmitido pelo tm)
-note right of K
-  sem resposta até ao timer do tm
-  → failure route: kpi.inc("conferencias_falhadas")
-end note
-K --> B : 408 Request Timeout
-B -> K : ACK
+K --> B : 100 Trying
+alt o SEMS não responde (processo parado, pacotes perdidos)
+  K -> S : INVITE (retransmitido pelo tm)
+  note right of K
+    sem resposta até expirar o timer do tm (fr_timer)
+    → o tm gera 408 e corre a failure route:
+    kpi.inc("conferencias_falhadas")
+  end note
+  K --> B : 408 Request Timeout
+  B -> K : ACK
+else o SEMS responde com erro 5xx
+  K -> S : INVITE
+  S --> K : 5xx (ex.: 500 ou 503)
+  K -> S : ACK (gerado pelo tm)
+  note right of K
+    failure route: kpi.inc("conferencias_falhadas")
+    um 503 não se reencaminha: o proxy responde 500
+    (RFC 3261, 16.7, passo 6)
+  end note
+  K --> B : 500 Server Internal Error
+  B -> K : ACK
+else o t_relay() falha logo (container sems parado: sipnet.sems não resolve)
+  note right of K
+    t_relay() < 0 → encaminhamento.relay() responde 500
+    (não há failure route: o pedido nem saiu)
+    → kpi.inc("conferencias_falhadas") também aqui
+  end note
+  K --> B : 500 Server Internal Error
+  B -> K : ACK
+end
 @enduml

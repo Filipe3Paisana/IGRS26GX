@@ -10,8 +10,9 @@ actor "Operador ACME\n<size:10>gnmic</size>" as O
 == contagem: cada funcionalidade chama kpi.inc("nome") ==
 note over K
   ex.: registos, registos_rejeitados, chamadas,
-  conferencias_comum, conferencias_falhadas,
-  pedidos_recusados_leader, ...
+  conferencias_comum, conferencias_equipa
+  (total de conferências = soma das duas),
+  conferencias_falhadas, pedidos_recusados_leader, ...
 end note
 K -> K : $shv(kpi_<nome>) += 1\n(não persistente, partilhado pelos processos)
 K -> DB : incrementar <nome>\n(persistente)
