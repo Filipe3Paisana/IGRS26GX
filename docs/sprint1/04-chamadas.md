@@ -185,6 +185,9 @@ Nenhum destes casos cria um diálogo, porque só há respostas finais de erro (R
 o ACK usa o **mesmo branch** do INVITE, porque faz parte da transação INVITE (17.1.1.3). O proxy não responde a esse
 ACK: um ACK nunca tem resposta.
 
+O caso do CANCEL é diferente: o 180 Ringing do bob já traz a tag do To e cria um diálogo *early* (12.1), que o
+487 Request Terminated termina (12.3).
+
 ### Mensagens (capturas reais)
 
 Capturas: `tests/captures/T06-chamada-destino-nao-registado.pcap`, `T07-chamada-origem-externa.pcap`,
