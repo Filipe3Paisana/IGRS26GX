@@ -28,7 +28,7 @@ frame "rede Docker sipnet" {
 alice --> kam : SIP
 bob --> kam : SIP
 leader --> kam : SIP
-manel --> kam : SIP\n(recebe 403)
+manel --> kam : SIP\n(403; salas só com PIN)
 kam --> sems : SIP\n(salas common / team)
 alice ..> bob : RTP (chamada básica)
 alice ..> sems : RTP (conferência)
@@ -39,6 +39,7 @@ op --> gnmi : gNMI Get / Subscribe
 kpy --> reg
 kpy --> b
 kpy --> c
+kpy --> kpi : kpi.inc()
 reg --> usrloc
 c --> shv
 kpi --> shv
