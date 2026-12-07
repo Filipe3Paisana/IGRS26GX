@@ -34,8 +34,8 @@ labs/           ficheiros originais dos labs #3, #4 e #5 (referência)
 
 ## Ambiente de desenvolvimento
 
-Pré-requisitos: Docker Desktop, as imagens `twinkle:igrs_2026` e `sems:igrs_2026`
-(construída com `docker build -f labs/lab5/sems.dockerfile -t sems:igrs_2026 labs/lab5`) e,
+Pré-requisitos: Docker Desktop, as imagens
+`twinkle:igrs_2026` construída com `docker build -f labs/lab2/twinkle.dockerfile -t twinkle:igrs_2026 labs/lab5`  e `sems:igrs_2026`(construída com `docker build -f labs/lab5/sems.dockerfile -t sems:igrs_2026 labs/lab5`) e,
 para os terminais Twinkle, um servidor X (XQuartz) como nos labs.
 
 ```bash

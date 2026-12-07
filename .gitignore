@@ -11,3 +11,4 @@ venv/
 # capturas temporárias (as finais vão para tests/captures/ com nome do teste)
 /tmp/
 *.pcapng.tmp
+/docs/material/
