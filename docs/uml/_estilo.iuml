@@ -24,3 +24,85 @@ skinparam NodeBorderColor black
 skinparam ArtifactBorderColor black
 skinparam StorageBorderColor black
 skinparam DatabaseBorderColor black
+
+' ---------------------------------------------------------------------------
+' Diálogos e transações (enunciado, secção 3.2): à esquerda de cada diagrama de
+' sequência, uma barra por diálogo (azul: Call-ID, From tag, To tag) e uma por
+' transação (vermelho: branch do Via), com a duração de cada uma, como no exemplo
+' do enunciado. As faixas são participantes "invisíveis" com o estereótipo <<faixa>>:
+'   participant "Diálogos" as DLG <<faixa>>
+'   participant "Transações" as TRX <<faixa>>
+'   ... (outros participantes)
+'   $espaco(DLG, TRX)              antes do autonumber: abre espaço para o texto das transações
+'   A -> K : INVITE
+'   $transacao(TRX, 1, "INVITE", "alice→kamailio: branch=z9hG4bK...", "kamailio→bob: branch=z9hG4bK...")
+'   ... mensagens da transação ...
+'   deactivate TRX                 a transação termina
+'   $dialogo(DLG, 1, "Call-ID", "From tag", "To tag")
+'   ... deactivate DLG quando o diálogo termina
+'   $csv(B, csv_03_ativa)          desenho da Connection State View (gerado por csv.py)
+'   $legenda()                     legenda comum, no fim
+' ---------------------------------------------------------------------------
+skinparam participant<<faixa>> {
+  BackgroundColor #FFFFFF
+  BorderColor #FFFFFF
+  FontColor #555555
+  FontStyle italic
+}
+hide stereotype
+
+!$COR_DIALOGO = "#2E4BD6"
+!$COR_TRANSACAO = "#D0202A"
+
+' Mensagem branca (invisível) com texto largo: afasta duas faixas para o texto caber entre elas
+!procedure $espaco($a, $b)
+$a -[#FFFFFF]> $b : <color:#FFFFFF>MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM</color>
+!endprocedure
+
+!procedure $dialogo($faixa, $n, $callid, $ftag, $ttag, $obs="")
+activate $faixa $COR_DIALOGO
+note left of $faixa #FFFFFF;line:FFFFFF
+<color:$COR_DIALOGO><b><i>Diálogo #$n</i></b> $obs</color>
+<color:$COR_DIALOGO>Call-ID: $callid</color>
+<color:$COR_DIALOGO>From tag: $ftag</color>
+<color:$COR_DIALOGO>To tag: $ttag</color>
+end note
+!endprocedure
+
+!procedure $transacao($faixa, $n, $metodo, $l1, $l2="", $l3="")
+activate $faixa $COR_TRANSACAO
+note left of $faixa #FFFFFF;line:FFFFFF
+<color:$COR_TRANSACAO><b><i>Transação #$n</i></b> · $metodo</color>
+<color:$COR_TRANSACAO>$l1</color>
+!if ($l2 != "")
+<color:$COR_TRANSACAO>$l2</color>
+!endif
+!if ($l3 != "")
+<color:$COR_TRANSACAO>$l3</color>
+!endif
+end note
+!endprocedure
+
+' Texto solto junto a uma faixa (ex.: a transação continua noutro salto)
+!procedure $nota_faixa($faixa, $cor, $texto)
+note left of $faixa #FFFFFF;line:FFFFFF : <color:$cor>$texto</color>
+!endprocedure
+
+' Connection State View: um desenho por estado, gerado por csv.py
+!include _csv.iuml
+!procedure $csv($participante, $desenho)
+note right of $participante #FFFFFF;line:FFFFFF : <$$desenho>
+!endprocedure
+
+!procedure $legenda($com_csv=1, $com_dialogos=1)
+legend bottom left
+  <color:$COR_TRANSACAO><b>Transações</b></color> (vermelho): identificadas pelo branch do Via, uma por pedido e por salto; a barra mostra a duração.
+!if ($com_dialogos == 1)
+  <color:$COR_DIALOGO><b>Diálogos</b></color> (azul): identificados pelo Call-ID, From tag e To tag; a barra mostra a duração.
+!endif
+!if ($com_csv == 1)
+  <b>CSV</b> (Connection State View): ● = serviço (Kamailio); tracejado = média a ser estabelecida (oferta SDP enviada);
+  cheio = média a fluir; nome a cinzento = ligação terminada ou recusada.
+!endif
+endlegend
+!endprocedure

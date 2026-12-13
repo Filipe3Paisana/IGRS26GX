@@ -1,53 +1,61 @@
 @startuml 03-chamada-sequencia
 !include _estilo.iuml
 title Cartão #4 · Chamada alice → bob (T05): sequência, diálogo, transações e Connection State View
-autonumber "<b>F0"
 
+' Identificadores reais da captura tests/captures/T05-chamada-ok.pcap
+!$CALLID = "f557a3c68361@172.24.0.3"
+!$FTAG = "ac44fc5a"
+!$TTAG = "b3f8e286"
+
+participant "Diálogos" as DLG <<faixa>>
+participant "Transações" as TRX <<faixa>>
 participant "terminal_alice\n<size:10>sip:alice@acme.operador</size>" as A
 participant "kamailio\n<size:10>proxy com estado · acme.operador:5060</size>" as K
 participant "terminal_bob\n<size:10>sip:bob@acme.operador</size>" as B
+$espaco(DLG, TRX)
+autonumber "<b>F0"
 
 == Pré-condição: bob registado (diagrama 02); a alice só tem de ser de acme.operador ==
 
-group Transação #1 · INVITE [alice↔kamailio branch=z9hG4bK628a1020 · kamailio↔bob branch=z9hG4bKb867.fa61…]
-  A -> K : INVITE sip:bob@acme.operador\n(SDP oferta)
-  note over K
-    chamada_basica():
-    lookup("location"): R-URI → sip:bob@172.24.0.3:5072
-    record_route(); t_relay(): o tm responde 100 Trying e reencaminha
-  end note
-  K --> A : 100 Trying
-  K -> B : INVITE sip:bob@172.24.0.3:5072\nRecord-Route: <sip:172.24.0.2;lr;ftag=ac44fc5a>\n(SDP oferta)
-  note right of B #EDE7F9 : <b>CSV</b>  alice ●┄┄┄┄○ bob\noferta SDP enviada
-  B --> K : 180 Ringing (To tag)
-  K --> A : 180 Ringing
-  note over A, B #DDE6FF
-    <b>Diálogo #1</b> criado (early): Call-ID f557a3c68361@172.24.0.3
-    From tag ac44fc5a · To tag b3f8e286
-  end note
-  B --> K : 200 OK (SDP resposta)
-  K --> A : 200 OK (SDP resposta)
-  note over A, B #DDE6FF : <b>Diálogo #1</b> confirmado
-end
+A -> K : INVITE sip:bob@acme.operador\n(SDP oferta)
+$transacao(TRX, 1, "INVITE", "alice→kamailio: branch=z9hG4bK628a1020", "kamailio→bob: branch=z9hG4bKb867.fa61d61e…")
+& note over K
+  chamada_basica():
+  lookup("location"): R-URI → sip:bob@172.24.0.3:5072
+  record_route(); t_relay(): o tm responde 100 Trying e reencaminha
+end note
+K --> A : 100 Trying
+K -> B : INVITE sip:bob@172.24.0.3:5072\nRecord-Route: <sip:172.24.0.2;lr;ftag=ac44fc5a>\n(SDP oferta)
+$csv(B, csv_03_oferta)
+B --> K : 180 Ringing (To tag)
+$dialogo(DLG, 1, $CALLID, $FTAG, $TTAG, "(early: criado pelo 180)")
+K --> A : 180 Ringing
+B --> K : 200 OK (SDP resposta)
+K --> A : 200 OK (SDP resposta)
+note over A, B #DDE6FF : o 200 OK confirma o <b>Diálogo #1</b>; a transação INVITE termina no proxy com o 2xx (RFC 3261, 17.2.1)
+deactivate TRX
 
-group Transação #2 · ACK ao 200 [branch novo: z9hG4bK30bfdb9a · z9hG4bKb867.95ea…]
-  A -> K : ACK\nRoute: <sip:172.24.0.2;lr;ftag=ac44fc5a>
-  note over K : pedido_em_dialogo():\nloose_route(); t_relay()
-  K -> B : ACK
-end
+A -> K : ACK\nRoute: <sip:172.24.0.2;lr;ftag=ac44fc5a>
+$transacao(TRX, 2, "ACK ao 2xx (branch novo)", "alice→kamailio: branch=z9hG4bK30bfdb9a", "kamailio→bob: branch=z9hG4bKb867.95ea4e66…")
+& note over K : pedido_em_dialogo():\nloose_route(); t_relay()
+K -> B : ACK
+deactivate TRX
+$csv(B, csv_03_ativa)
 
 autonumber stop
 A <-[#8A63D2,bold]> B : RTP direto alice ↔ bob (não passa no Kamailio)
 autonumber resume "<b>F0"
-note right of B #EDE7F9 : <b>CSV</b>  alice ●━━━━● bob\nmédia ativa
 
-group Transação #3 · BYE [z9hG4bKa9f64d86 · z9hG4bK8867.a129…]
-  A -> K : BYE\nRoute: <sip:172.24.0.2;lr;ftag=ac44fc5a>
-  note over K : pedido_em_dialogo():\nloose_route(); t_relay()
-  K -> B : BYE
-  B --> K : 200 OK
-  K --> A : 200 OK
-end
-note over A, B #DDE6FF : <b>Diálogo #1</b> terminado
-note right of B #EDE7F9 : <b>CSV</b>  alice ●   ✕   ● bob\nmédia terminada
+A -> K : BYE\nRoute: <sip:172.24.0.2;lr;ftag=ac44fc5a>
+$transacao(TRX, 3, "BYE", "alice→kamailio: branch=z9hG4bKa9f64d86", "kamailio→bob: branch=z9hG4bK8867.a129de3d…")
+& note over K : pedido_em_dialogo():\nloose_route(); t_relay()
+K -> B : BYE
+B --> K : 200 OK
+K --> A : 200 OK
+deactivate TRX
+deactivate DLG
+note over A, B #DDE6FF : o 200 OK ao BYE termina o <b>Diálogo #1</b> (RFC 3261, 15.1)
+$csv(B, csv_03_fim)
+
+$legenda()
 @enduml

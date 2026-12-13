@@ -1,38 +1,56 @@
 @startuml 02-registo-sequencia
 !include _estilo.iuml
-title Cartão #3 · Registo e deregisto (T01–T04)
-autonumber "<b>F0"
+title Cartão #3 · Registo e deregisto (T01–T04): sequência e transações
 
+' Identificadores reais das capturas tests/captures/T01-T04*.pcap (Call-ID e branch de cada REGISTER)
+
+participant "Transações" as TRX <<faixa>>
 participant "terminal\n<size:10>sip:<user>@<domínio></size>" as UA
 participant "kamailio\n<size:10>registrar · acme.operador:5060</size>" as K
+autonumber "<b>F0"
 
 note over UA, K
-  REGISTER não cria diálogo (RFC 3261, 10.2): cada pedido + resposta é uma transação,
-  identificada pelo branch do Via. Branches reais das capturas em docs/sprint1/03-registo.md.
+  REGISTER não cria diálogo (RFC 3261, 10.2): cada pedido + resposta é uma transação, identificada pelo
+  branch do Via (a resposta repete o branch do pedido). Não há média, por isso não há Connection State View.
+  Mensagens completas (Via, From, To, Call-ID, Contact) em docs/sprint1/03-registo.md.
 end note
 
 alt T01 · registo (expires > 0)
   UA -> K : REGISTER sip:acme.operador\nTo: sip:alice@acme.operador\nContact: sip:alice@IP:porta;expires=3600
-  note right of K : registo.tratar()\nsave("location") guarda o Contact
+  $transacao(TRX, 1, "REGISTER alice", "branch=z9hG4bK05e1ab85", "Call-ID: 349543fb882c@172.24.0.3")
+  & note right of K : registo.tratar()\nsave("location") guarda o Contact
   K --> UA : 200 OK\nContact: sip:alice@IP:porta;expires=3600
+  deactivate TRX
 
 else T02 · domínio externo
   UA -> K : REGISTER sip:outro.operador\nTo: sip:manel@outro.operador
-  note right of K : kamailio.py: To ≠ *@acme.operador\n(nem chega a registo.py)
+  $transacao(TRX, 2, "REGISTER manel", "branch=z9hG4bK2e35fc36", "Call-ID: 4b38b7e8514a@172.24.0.3")
+  & note right of K : kamailio.py: To ≠ *@acme.operador\n(nem chega a registo.py)
   K --> UA : 403 Forbidden
+  deactivate TRX
 
 else T03 · deregisto de utilizador registado (expires = 0)
   UA -> K : REGISTER sip:acme.operador\nTo: sip:bob@acme.operador\nContact: sip:bob@IP:porta;expires=3600
+  $transacao(TRX, 3, "REGISTER bob", "branch=z9hG4bK03585e94", "Call-ID: 2075473561a8@172.24.0.3")
   K --> UA : 200 OK (o bob fica registado)
+  deactivate TRX
   UA -> K : REGISTER sip:acme.operador\nTo: sip:bob@acme.operador\nContact: sip:bob@IP:porta;expires=0
-  note right of K : registered_uri() = sim\nsave("location") apaga o Contact
+  $transacao(TRX, 4, "REGISTER bob (expires=0)", "branch=z9hG4bKabd27737", "Call-ID: 464ddf13edd5@172.24.0.3")
+  & note right of K : registered_uri() = sim\nsave("location") apaga o Contact
   K --> UA : 200 OK (sem Contact)
+  deactivate TRX
 
 else T04 · deregisto de utilizador não registado (expires = 0)
   UA -> K : REGISTER sip:acme.operador\nTo: sip:carlos@acme.operador\nContact: sip:carlos@IP:porta;expires=0
-  note right of K : registered_uri() = não\nnada para remover
+  $transacao(TRX, 5, "REGISTER carlos (expires=0)", "branch=z9hG4bK0552d4bd", "Call-ID: 81e97a75e0e9@172.24.0.3")
+  & note right of K : registered_uri() = não\nnada para remover
   K --> UA : 404 Not Found
+  deactivate TRX
   UA -> K : REGISTER sip:acme.operador\nTo: sip:bob@acme.operador (já desregistado no T03)\nContact: sip:bob@IP:porta;expires=0
+  $transacao(TRX, 6, "REGISTER bob (expires=0)", "branch=z9hG4bK7efdf794", "Call-ID: 9405dbbc3dcf@172.24.0.3")
   K --> UA : 404 Not Found
+  deactivate TRX
 end
+
+$legenda(0, 0)
 @enduml
