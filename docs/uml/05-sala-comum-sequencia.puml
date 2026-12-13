@@ -1,17 +1,45 @@
 @startuml 05-sala-comum-sequencia
 !include _estilo.iuml
-title Cartão #5 (B) · Sala comum sip:common@acme.operador – proposta de desenho
-autonumber "<b>F0"
+title Cartão #5 (B) · Sala comum sip:common@acme.operador: sequência, diálogos, transações e CSV – proposta de desenho
 
+' Identificadores SIMBÓLICOS (como no exemplo do enunciado). Quando houver captura do teste,
+' trocar só estes valores pelos reais (tshark: sip.Call-ID, sip.from.tag, sip.to.tag, sip.Via.branch).
+!$D1_CALLID = "5-2316"
+!$D1_FTAG = "Tag501"
+!$D1_TTAG = "Tag502"
+!$D2_CALLID = "6-2316"
+!$D2_FTAG = "Tag601"
+!$D2_TTAG = "Tag602"
+!$T1_A = "alice→kamailio: branch=z9hG4bK-51"
+!$T1_B = "kamailio→sems: branch=z9hG4bK-51s"
+!$T2_A = "alice→kamailio: branch=z9hG4bK-52"
+!$T2_B = "kamailio→sems: branch=z9hG4bK-52s"
+!$T3_A = "bob→kamailio: branch=z9hG4bK-61"
+!$T3_B = "kamailio→sems: branch=z9hG4bK-61s"
+!$T4_A = "bob→kamailio: branch=z9hG4bK-62"
+!$T4_B = "kamailio→sems: branch=z9hG4bK-62s"
+!$T5_A = "manel→kamailio: branch=z9hG4bK-71"
+!$T6_A = "alice→kamailio: branch=z9hG4bK-53"
+!$T6_B = "kamailio→sems: branch=z9hG4bK-53s"
+!$T7_A = "alice→kamailio: branch=z9hG4bK-81"
+!$T7_B = "kamailio→sems: branch=z9hG4bK-81s"
+
+participant "Diálogos" as DLG <<faixa>>
+participant " " as DLG2 <<faixa>>
+participant "Transações" as TRX <<faixa>>
 participant "terminal_alice\n<size:10>sip:alice@acme.operador</size>" as A
 participant "terminal_bob\n<size:10>sip:bob@acme.operador</size>" as B
 participant "terminal_manel\n<size:10>sip:manel@outro.operador</size>" as M
 participant "kamailio\n<size:10>acme.operador:5060</size>" as K
 participant "sems\n<size:10>servidor de conferências · sipnet.sems:5050</size>" as S
+$espaco(DLG, DLG2)
+$espaco(DLG2, TRX)
+autonumber "<b>F0"
 
 == alice entra na sala comum ==
 A -> K : INVITE sip:common@acme.operador (SDP)
-note right of K
+$transacao(TRX, 1, "INVITE", $T1_A, $T1_B)
+& note right of K
   sala_comum.tratar():
   KSR.tm.t_on_reply(...) e KSR.tm.t_on_failure(...)
   encaminhamento.encaminhar_para_servidor_conf("common")
@@ -20,46 +48,64 @@ note right of K
 end note
 K --> A : 100 Trying
 K -> S : INVITE sip:common@sipnet.sems:5050 (SDP)
+$csv(S, csv_05_a_oferta)
 S --> K : 200 OK (SDP do SEMS)
-note right of K : onreply route: 200 OK do SEMS\n→ kpi.inc("conferencias_comum")\n(só conta as que correm bem)
+$dialogo(DLG, 1, $D1_CALLID, $D1_FTAG, $D1_TTAG, "alice ↔ SEMS")
+& note right of K : onreply route: 200 OK do SEMS\n→ kpi.inc("conferencias_comum")\n(só conta as que correm bem)
 K --> A : 200 OK (SDP do SEMS)
+deactivate TRX
 A -> K : ACK (Route: kamailio)
+$transacao(TRX, 2, "ACK ao 2xx", $T2_A, $T2_B)
 K -> S : ACK
+deactivate TRX
+$csv(S, csv_05_a_ativa)
 autonumber stop
 A <-[#8A63D2,bold]> S : RTP alice ↔ SEMS
 autonumber resume "<b>F0"
-note right of S #EDE7F9 : <b>CSV</b>  alice ●━━● SEMS
 
 == bob entra na mesma sala ==
 B -> K : INVITE sip:common@acme.operador (SDP)
+$transacao(TRX, 3, "INVITE", $T3_A, $T3_B)
 K --> B : 100 Trying
 K -> S : INVITE sip:common@sipnet.sems:5050 (SDP)
+$csv(S, csv_05_b_oferta)
 S --> K : 200 OK
+$dialogo(DLG2, 2, $D2_CALLID, $D2_FTAG, $D2_TTAG, "bob ↔ SEMS")
 K --> B : 200 OK
+deactivate TRX
 B -> K : ACK
+$transacao(TRX, 4, "ACK ao 2xx", $T4_A, $T4_B)
 K -> S : ACK
+deactivate TRX
+$csv(S, csv_05_b_ativa)
 autonumber stop
-B <-[#8A63D2,bold]> S : RTP bob ↔ SEMS
+B <-[#8A63D2,bold]> S : RTP bob ↔ SEMS (o SEMS mistura o áudio da alice e do bob)
 autonumber resume "<b>F0"
-note right of S #EDE7F9 : <b>CSV</b>  alice ━●━ bob\n(o SEMS mistura o áudio)
 
 == manel (outro.operador, sem PIN validado) tenta entrar ==
 M -> K : INVITE sip:common@acme.operador\nFrom: sip:manel@outro.operador
-note right of K : kamailio.py: domínio externo e sem PIN\n(com PIN validado entrava, diagrama 06)
+$transacao(TRX, 5, "INVITE (sem diálogo: resposta de erro)", $T5_A)
+& note right of K : kamailio.py: domínio externo e sem PIN\n(com PIN validado entrava, diagrama 06)
 K --> M : 403 Forbidden
-M -> K : ACK
+M -> K : ACK (mesmo branch)
+deactivate TRX
 
 == alice sai da sala ==
 A -> K : BYE (Route: kamailio)
-note right of K : sala_comum.tratar() com $tt:\nencaminhamento.pedido_em_dialogo()
+$transacao(TRX, 6, "BYE", $T6_A, $T6_B)
+& note right of K : sala_comum.tratar() com $tt:\nencaminhamento.pedido_em_dialogo()
 K -> S : BYE
 S --> K : 200 OK
 K --> A : 200 OK
-note right of S #EDE7F9 : <b>CSV</b>  bob ●━━● SEMS\n(a alice saiu)
+deactivate TRX
+deactivate DLG
+note over A, S #DDE6FF : o 200 OK ao BYE termina o <b>Diálogo #1</b>; o <b>Diálogo #2</b> (bob) continua
+$csv(S, csv_05_a_saiu)
 
-== falha: servidor de conferências indisponível ou falha na rede ==
-B -> K : INVITE sip:common@acme.operador
-K --> B : 100 Trying
+== falha: servidor de conferências indisponível ou falha na rede (a alice tenta voltar a entrar) ==
+A -> K : INVITE sip:common@acme.operador
+$transacao(TRX, 7, "INVITE (sem diálogo: resposta de erro)", $T7_A, $T7_B)
+K --> A : 100 Trying
 alt o SEMS não responde (processo parado, pacotes perdidos)
   K -> S : INVITE (retransmitido pelo tm)
   note right of K
@@ -67,26 +113,34 @@ alt o SEMS não responde (processo parado, pacotes perdidos)
     → o tm gera 408 e corre a failure route:
     kpi.inc("conferencias_falhadas")
   end note
-  K --> B : 408 Request Timeout
-  B -> K : ACK
+  K --> A : 408 Request Timeout
+  A -> K : ACK (mesmo branch)
+  deactivate TRX
 else o SEMS responde com erro 5xx
+  activate TRX $COR_TRANSACAO
   K -> S : INVITE
   S --> K : 5xx (ex.: 500 ou 503)
-  K -> S : ACK (gerado pelo tm)
+  K -> S : ACK (gerado pelo tm, mesmo branch)
   note right of K
     failure route: kpi.inc("conferencias_falhadas")
     um 503 não se reencaminha: o proxy responde 500
     (RFC 3261, 16.7, passo 6)
   end note
-  K --> B : 500 Server Internal Error
-  B -> K : ACK
+  K --> A : 500 Server Internal Error
+  A -> K : ACK (mesmo branch)
+  deactivate TRX
 else o t_relay() falha logo (container sems parado: sipnet.sems não resolve)
+  activate TRX $COR_TRANSACAO
   note right of K
     t_relay() < 0 → encaminhamento.relay() responde 500
     (não há failure route: o pedido nem saiu)
     → kpi.inc("conferencias_falhadas") também aqui
   end note
-  K --> B : 500 Server Internal Error
-  B -> K : ACK
+  K --> A : 500 Server Internal Error
+  A -> K : ACK (mesmo branch)
+  deactivate TRX
 end
+note over A, S #DDE6FF : o <b>Diálogo #2</b> (bob ↔ SEMS) continua até o bob enviar BYE
+
+$legenda()
 @enduml

@@ -13,7 +13,8 @@ state "Aberta\n<size:10>$shv(sala_equipa_aberta) = 1</size>" as AB {
   ESP --> SP : INFO "#" do leader\n/ 200 OK; t_continue(): INVITE → SEMS
   ESP --> SP : INFO "*" do leader\n/ 200 OK; 603 Decline;\nkpi.inc("pedidos_recusados_leader")
   ESP --> SP : o leader não decide a tempo\n/ o tm responde 408 Request Timeout
-  ESP --> SP : CANCEL do utilizador\n/ 200 OK ao CANCEL; 487 Request Terminated
+  ESP --> SP : CANCEL do utilizador\n/ 487 ao INVITE; 200 OK ao CANCEL
+  ESP --> ESP : INVITE de outro utilizador\n/ 486 Busy Here (um pedido de cada vez)
   SP --> SP : BYE de utilizador\n/ BYE → SEMS
 }
 
@@ -45,8 +46,9 @@ note bottom of AB
   senão, um "#" mais tarde faz t_continue() de uma transação que já terminou.
   INFO "#" ou "*" do leader sem pedido pendente: 200 OK e ignora-se.
   O t_suspend() mantém o timer da transação a correr: é ele que gera o 408.
-  Pedidos em simultâneo: guardar cada pedido pendente (AoR, índice e label da transação)
-  em memória partilhada (htable), nunca em variáveis Python.
+  Um pedido de cada vez: o pedido pendente (AoR, Call-ID, índice e label da transação)
+  fica em variáveis $shv declaradas em kamailio.cfg, nunca em variáveis Python.
+  Leader não registado quando chega um pedido: 480 Temporarily Unavailable.
   O enunciado assume que o leader é sempre o último a sair.
 end note
 @enduml

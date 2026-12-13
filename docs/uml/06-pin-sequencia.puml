@@ -1,11 +1,27 @@
 @startuml 06-pin-sequencia
 !include _estilo.iuml
 title Cartão #6 (B) · Acesso por PIN, alternativa ao domínio (MESSAGE para sip:validar@acme.operador) – proposta de desenho
-autonumber "<b>F0"
 
+' Identificadores SIMBÓLICOS (como no exemplo do enunciado). Quando houver captura do teste,
+' trocar só estes valores pelos reais (tshark: sip.Call-ID, sip.from.tag, sip.to.tag, sip.Via.branch).
+!$D1_CALLID = "9-2316"
+!$D1_FTAG = "Tag901"
+!$D1_TTAG = "Tag902"
+!$T1_A = "manel→kamailio: branch=z9hG4bK-91"
+!$T2_A = "manel→kamailio: branch=z9hG4bK-92"
+!$T3_A = "manel→kamailio: branch=z9hG4bK-93"
+!$T4_A = "manel→kamailio: branch=z9hG4bK-94"
+!$T4_B = "kamailio→sems: branch=z9hG4bK-94s"
+!$T5_A = "manel→kamailio: branch=z9hG4bK-95"
+!$T5_B = "kamailio→sems: branch=z9hG4bK-95s"
+
+participant "Diálogos" as DLG <<faixa>>
+participant "Transações" as TRX <<faixa>>
 participant "terminal_manel\n<size:10>sip:manel@outro.operador</size>" as M
 participant "kamailio\n<size:10>acme.operador:5060</size>" as K
 participant "sems\n<size:10>sipnet.sems:5050</size>" as S
+$espaco(DLG, TRX)
+autonumber "<b>F0"
 
 note over M, S
   Acesso às salas = domínio acme.operador OU PIN validado (as duas formas do enunciado, "em alternativa").
@@ -16,46 +32,61 @@ end note
 
 == sem PIN: o manel tenta entrar na sala comum ==
 M -> K : INVITE sip:common@acme.operador\nFrom: sip:manel@outro.operador
-note right of K : kamailio.py: domínio ≠ acme.operador e\nsip:manel@outro.operador não está na htable "pin"
+$transacao(TRX, 1, "INVITE (sem diálogo: resposta de erro)", $T1_A)
+& note right of K : kamailio.py: domínio ≠ acme.operador e\nsip:manel@outro.operador não está na htable "pin"
 K --> M : 403 Forbidden
-M -> K : ACK
+M -> K : ACK (mesmo branch)
+deactivate TRX
 
 == PIN errado ==
 M -> K : MESSAGE sip:validar@acme.operador\nContent-Type: text/plain\n(corpo: 1234)
-note right of K
+$transacao(TRX, 2, "MESSAGE (sem diálogo)", $T2_A)
+& note right of K
   kamailio.py deixa passar o MESSAGE para validar
   vindo de qualquer domínio → pin.tratar()
   $rb ≠ "0000" → kpi.inc("pin_invalidos")
 end note
 K --> M : 403 Forbidden
+deactivate TRX
 
 == PIN correto ==
 M -> K : MESSAGE sip:validar@acme.operador\nContent-Type: text/plain\n(corpo: 0000)
-note right of K
+$transacao(TRX, 3, "MESSAGE (sem diálogo)", $T3_A)
+& note right of K
   pin.tratar(): $rb == "0000"
   htable "pin": $sht(pin=>sip:manel@outro.operador) = 1
   kpi.inc("pin_validos")
 end note
 K --> M : 200 OK
+deactivate TRX
 
 == com PIN: o manel entra na sala comum ==
 M -> K : INVITE sip:common@acme.operador (SDP)\nFrom: sip:manel@outro.operador
-note right of K : kamailio.py: domínio ≠ acme.operador, mas o AoR\nestá na htable "pin" → sala_comum.tratar() (diagrama 05)
+$transacao(TRX, 4, "INVITE", $T4_A, $T4_B)
+& note right of K : kamailio.py: domínio ≠ acme.operador, mas o AoR\nestá na htable "pin" → sala_comum.tratar() (diagrama 05)
 K --> M : 100 Trying
 K -> S : INVITE sip:common@sipnet.sems:5050 (SDP)
+$csv(S, csv_06_oferta)
 S --> K : 200 OK (SDP do SEMS)
+$dialogo(DLG, 1, $D1_CALLID, $D1_FTAG, $D1_TTAG, "manel ↔ SEMS")
 K --> M : 200 OK (SDP do SEMS)
+deactivate TRX
 M -> K : ACK (Route: kamailio)
+$transacao(TRX, 5, "ACK ao 2xx", $T5_A, $T5_B)
 K -> S : ACK
+deactivate TRX
+$csv(S, csv_06_ativa)
 autonumber stop
 M <-[#8A63D2,bold]> S : RTP manel ↔ SEMS
 autonumber resume "<b>F0"
-note right of S #EDE7F9 : <b>CSV</b>  manel ●━━● SEMS
 
 note over M, S
   O que muda no código: kamailio.py (A) deixa de rejeitar logo pelo domínio o MESSAGE para validar e os
   pedidos às salas de AoR validados; kamailio.cfg carrega o módulo htable, p.ex.
   modparam("htable", "htable", "pin=>size=8;autoexpire=3600") (memória partilhada por todos os processos).
   Na sala de equipa, um AoR validado por PIN conta como "utilizador ≠ leader": precisa da aprovação do leader.
+  O <b>Diálogo #1</b> continua até o manel enviar BYE (como no diagrama 05).
 end note
+
+$legenda()
 @enduml

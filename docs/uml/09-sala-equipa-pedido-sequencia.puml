@@ -1,68 +1,131 @@
 @startuml 09-sala-equipa-pedido-sequencia
 !include _estilo.iuml
 title Cartão #9 (C) · Pedido de acesso à sala de equipa com aprovação do leader – proposta de desenho
-autonumber "<b>F0"
 
+' Identificadores SIMBÓLICOS (como no exemplo do enunciado). Depois das capturas T11 a T15,
+' trocar só estes valores pelos reais (tshark: sip.Call-ID, sip.from.tag, sip.to.tag, sip.Via.branch).
+' O Diálogo #1 é o do leader com o SEMS: a sala abre como no diagrama 08. Com valores reais,
+' o Diálogo #1 vem da mesma captura que a Transação #1 (cada teste volta a abrir a sala).
+!$D1_CALLID = "8-2316"
+!$D1_FTAG = "Tag801"
+!$D1_TTAG = "Tag802"
+!$D2_CALLID = "10-2316"
+!$D2_FTAG = "Tag1001"
+!$D2_TTAG = "Tag1002"
+!$T1_A = "alice→kamailio: branch=z9hG4bK-101"
+!$T1_B = "kamailio→sems: branch=z9hG4bK-101s (se #)"
+!$T2_A = "kamailio→leader: branch=z9hG4bK-102"
+!$T2_C = "Call-ID: 11-2316 (gerado pelo Kamailio)"
+!$T3_A = "leader→kamailio: branch=z9hG4bK-103 (no Diálogo #1)"
+!$T4_A = "alice→kamailio: branch=z9hG4bK-104"
+!$T4_B = "kamailio→sems: branch=z9hG4bK-104s"
+!$T5_A = "leader→kamailio: branch=z9hG4bK-105 (no Diálogo #1)"
+!$T6_A = "alice→kamailio: branch=z9hG4bK-101"
+!$T7_A = "bob→kamailio: branch=z9hG4bK-107"
+
+participant "Diálogos" as DLG <<faixa>>
+participant "Transações" as TRX <<faixa>>
 participant "terminal_alice\n<size:10>sip:alice@acme.operador</size>" as A
+participant "terminal_bob\n<size:10>sip:bob@acme.operador</size>" as B
 participant "kamailio\n<size:10>acme.operador:5060</size>" as K
 participant "terminal_leader\n<size:10>sip:leader@acme.operador</size>" as L
 participant "sems\n<size:10>sipnet.sems:5050</size>" as S
+$espaco(DLG, TRX)
+autonumber "<b>F0"
 
 == Pré-condição: sala aberta (leader em conferência no SEMS, diagrama 08) ==
-autonumber stop
-note right of S #EDE7F9 : <b>CSV</b>  leader ●━━● SEMS
-autonumber resume "<b>F0"
+$dialogo(DLG, 1, $D1_CALLID, $D1_FTAG, $D1_TTAG, "leader ↔ SEMS (sala aberta)")
+$csv(S, csv_09_sala)
 
 A -> K : INVITE sip:team@acme.operador (SDP)
-note right of K
+$transacao(TRX, 1, "INVITE (suspenso)", $T1_A, $T1_B)
+& note right of K
   sala aberta e $fU ≠ leader
-  t_newtran(); t_suspend(): suspende a transação do INVITE e
-  responde 100 Trying (o timer da transação continua a correr)
-  pedido pendente (AoR, índice, label) numa htable
+  t_newtran(); t_on_failure(); t_suspend(): suspende a transação
+  do INVITE e responde 100 Trying (o timer continua a correr)
+  pedido pendente (AoR, Call-ID, índice, label) em $shv
 end note
 K --> A : 100 Trying
-K -> L : MESSAGE sip:leader@IP:porta\n"sip:alice@acme.operador pretende aceder à sala da equipa"
-note right of L : gerado pelo Kamailio (módulo uac);\nR-URI = Contact do leader (lookup)
+$csv(S, csv_09_pedido)
+K -> L : MESSAGE sip:leader@IP:porta\nFrom: sip:team@acme.operador\n"sip:alice@acme.operador pretende aceder à sala da equipa"
+$transacao(TRX, 2, "MESSAGE (sem diálogo, RFC 3428)", $T2_A, $T2_C)
+& note right of L : gerado pelo Kamailio (KSR.tm.t_uac_send);\nR-URI = Contact registado do leader\n(reg_fetch_contacts)
 L --> K : 200 OK
+deactivate TRX
 
-alt o leader aceita (tecla #)
-  L -> K : INFO (no diálogo leader ↔ SEMS)\nContent-Type: application/dtmf-relay\nSignal=#
-  note right of K : kamailio.py: INFO do leader no diálogo\ncom a sala (To = team) → sala_equipa.tratar_dtmf()
+alt o leader aceita (tecla #) · T11
+  L -> K : INFO (no Diálogo #1)\nContent-Type: application/dtmf-relay\nSignal=#
+  $transacao(TRX, 3, "INFO", $T3_A)
+  & note right of K : kamailio.py: INFO do leader no diálogo\ncom a sala (To = team) → sala_equipa.tratar_dtmf()
   K --> L : 200 OK
+  deactivate TRX
   note right of K : t_continue(): retoma o INVITE da alice\nencaminhar_para_servidor_conf("team")\napaga o pedido pendente
   K -> S : INVITE sip:team@sipnet.sems:5050 (SDP)
   S --> K : 200 OK (SDP do SEMS)
+  $dialogo(DLG, 2, $D2_CALLID, $D2_FTAG, $D2_TTAG, "alice ↔ SEMS")
   K --> A : 200 OK (SDP do SEMS)
+  deactivate TRX
   A -> K : ACK (Route: kamailio)
+  $transacao(TRX, 4, "ACK ao 2xx", $T4_A, $T4_B)
   K -> S : ACK
+  deactivate TRX
+  $csv(S, csv_09_aceite)
   autonumber stop
-  A <-[#8A63D2,bold]> S : RTP alice ↔ SEMS
-  note right of S #EDE7F9 : <b>CSV</b>  leader ━●━ alice\n(o SEMS mistura o áudio)
+  A <-[#8A63D2,bold]> S : RTP alice ↔ SEMS (o SEMS mistura o áudio da alice e do leader)
   autonumber resume "<b>F0"
+  note over A, S #DDE6FF : o <b>Diálogo #2</b> continua até a alice enviar BYE
+  deactivate DLG
 
-else o leader rejeita (tecla *)
-  L -> K : INFO (no diálogo leader ↔ SEMS)\nContent-Type: application/dtmf-relay\nSignal=*
+else o leader rejeita (tecla *) · T12
+  activate TRX $COR_TRANSACAO
+  L -> K : INFO (no Diálogo #1)\nContent-Type: application/dtmf-relay\nSignal=*
+  $transacao(TRX, 5, "INFO", $T5_A)
   K --> L : 200 OK
+  deactivate TRX
   note right of K : t_continue() → responde 603\nkpi.inc("pedidos_recusados_leader")\napaga o pedido pendente
   K --> A : 603 Decline
-  A -> K : ACK
+  A -> K : ACK (mesmo branch do INVITE)
+  deactivate TRX
+  $csv(S, csv_09_recusado)
 
-else o leader não decide a tempo
-  note right of K : o timer da transação suspensa expira:\no tm responde 408 e corre a failure route\n(registada com t_on_failure() antes do t_suspend())\n→ apaga o pedido pendente
+else o leader não decide a tempo · T13
+  activate TRX $COR_TRANSACAO
+  note right of K : o timer da transação suspensa expira (fr_timer, 30 s):\no tm responde 408 e corre a failure route\n(registada com t_on_failure() antes do t_suspend())\n→ apaga o pedido pendente
   K --> A : 408 Request Timeout
-  A -> K : ACK
+  A -> K : ACK (mesmo branch do INVITE)
+  deactivate TRX
+  $csv(S, csv_09_recusado)
 
-else a alice desiste antes da decisão
+else a alice desiste antes da decisão · T14
+  activate TRX $COR_TRANSACAO
   A -> K : CANCEL
-  note right of K : t_check_trans() encontra o INVITE suspenso\n→ apaga o pedido pendente
+  $transacao(TRX, 6, "CANCEL (branch do INVITE)", $T6_A)
+  & note right of K : t_check_trans() encontra o INVITE suspenso\n→ apaga o pedido pendente
+  K --> A : 487 Request canceled (ao INVITE)
   K --> A : 200 OK (ao CANCEL)
-  K --> A : 487 Request Terminated
-  A -> K : ACK
+  deactivate TRX
+  A -> K : ACK (mesmo branch do INVITE)
+  deactivate TRX
+  $csv(S, csv_09_recusado)
+
+else outro utilizador pede enquanto o leader decide · T15
+  activate TRX $COR_TRANSACAO
+  B -> K : INVITE sip:team@acme.operador
+  $transacao(TRX, 7, "INVITE (sem diálogo: resposta de erro)", $T7_A)
+  & note right of K : já há um pedido pendente (um de cada vez)
+  K --> B : 486 Busy Here
+  B -> K : ACK (mesmo branch)
+  deactivate TRX
+  note over A, S #DDE6FF : o pedido da alice (Transação #1) continua à espera da decisão do leader
+  deactivate TRX
 end
 
 note over A, S
   O perfil do leader (config/twinkle/Leader.cfg) tem dtmf_transport=info: o Twinkle envia INFO com
   Content-Type: application/dtmf-relay e corpo "Signal=#" ou "Signal=*" (Duration=100). Verificado com o
   terminal_leader. Com auto/rfc2833 o DTMF iria dentro do RTP, diretamente para o SEMS, e o Kamailio nunca o veria.
+  O <b>Diálogo #1</b> (leader ↔ SEMS) continua até o leader sair (diagrama 08).
 end note
+
+$legenda()
 @enduml
