@@ -1,6 +1,6 @@
 @startuml 09-sala-equipa-pedido-sequencia
 !include _estilo.iuml
-title Cartão #9 (C) · Pedido de acesso à sala de equipa com aprovação do leader – proposta de desenho
+title Cartão #9 (C) · Pedido de acesso à sala de equipa com aprovação do leader (validado com T11–T15)
 autonumber "<b>F0"
 
 participant "terminal_alice\n<size:10>sip:alice@acme.operador</size>" as A
@@ -18,11 +18,11 @@ note right of K
   sala aberta e $fU ≠ leader
   t_newtran(); t_suspend(): suspende a transação do INVITE e
   responde 100 Trying (o timer da transação continua a correr)
-  pedido pendente (AoR, índice, label) numa htable
-end note
+  pedido pendente (AoR, Call-ID, índice, label) em $shv
+  end note
 K --> A : 100 Trying
 K -> L : MESSAGE sip:leader@IP:porta\n"sip:alice@acme.operador pretende aceder à sala da equipa"
-note right of L : gerado pelo Kamailio (módulo uac);\nR-URI = Contact do leader (lookup)
+note right of L : gerado pelo Kamailio (KSR.tm.t_uac_send);\nFrom = sip:team@acme.operador;\nR-URI = Contact registado do leader (reg_fetch_contacts)
 L --> K : 200 OK
 
 alt o leader aceita (tecla #)
@@ -55,9 +55,12 @@ else o leader não decide a tempo
 else a alice desiste antes da decisão
   A -> K : CANCEL
   note right of K : t_check_trans() encontra o INVITE suspenso\n→ apaga o pedido pendente
+    K --> A : 487 Request canceled
   K --> A : 200 OK (ao CANCEL)
-  K --> A : 487 Request Terminated
   A -> K : ACK
+
+else outro utilizador pede enquanto o leader decide (T15)
+  note right of K : bob: INVITE sip:team@acme.operador\n→ 486 Busy Here (um pedido de cada vez);\no pedido da alice continua à espera do leader
 end
 
 note over A, S
