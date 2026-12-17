@@ -34,11 +34,14 @@ labs/           ficheiros originais dos labs #3, #4 e #5 (referência)
 
 ## Ambiente de desenvolvimento
 
-Pré-requisitos: Docker Desktop, as imagens
-`twinkle:igrs_2026` construída com `docker build -f labs/lab2/twinkle.dockerfile -t twinkle:igrs_2026 labs/lab5`  e `sems:igrs_2026`(construída com `docker build -f labs/lab5/sems.dockerfile -t sems:igrs_2026 labs/lab5`) e,
-para os terminais Twinkle, um servidor X (XQuartz) como nos labs.
+Pré-requisitos: Docker Desktop, as imagens `twinkle:igrs_2026` e `sems:igrs_2026` e, para os terminais Twinkle, um servidor X (XQuartz) como nos labs.
 
 ```bash
+
+# Build the local images if needed
+docker build -f labs/lab5/sems.dockerfile -t sems:igrs_2026 labs/lab5
+docker build -f labs/lab2/twinkle.dockerfile -t twinkle:igrs_2026 labs/lab2
+
 docker compose up -d kamailio sems          # proxy/registrar + servidor de conferências
 docker compose logs -f kamailio             # ver os logs do script Python
 docker compose restart kamailio             # recarregar depois de alterar src/

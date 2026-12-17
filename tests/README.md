@@ -28,6 +28,8 @@ tests/capturar.sh T01-registo-ok register alice acme.operador 3600 --espera 200
 | [T06](T06-chamada-destino-nao-registado.md) | chamada para não registado | 404 | #4 |
 | [T07](T07-chamada-origem-externa.md) | chamada de domínio externo | 403 | #4 |
 | [T08](T08-metodo-nao-suportado.md) | método não suportado | 405 | #4 |
+| [T09](T09-sala-comum-ok.md) | entrada e saída da sala comum | 200 ao INVITE e BYE | #5 |
+| [T10](T10-sala-comum-dominio-externo.md) | acesso externo à sala comum | 403 | #5 |
 
 ## Testar com o Twinkle sem interface gráfica
 
