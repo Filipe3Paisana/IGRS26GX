@@ -92,7 +92,15 @@ class kamailio:
         if metodo == "MESSAGE" and KSR.pv.get("$rU") == config.VALIDAR:
             return pin.tratar(msg)
 
-        # 3) Salas de conferência (pedidos iniciais e dentro do diálogo)
+        # 3) A entrada na sala comum depende do Request-URI público.
+        if metodo == "INVITE" and KSR.pv.get("$tt") is None:
+            if KSR.pv.get("$rU") == config.SALA_COMUM and KSR.pv.get("$rd") == config.DOMINIO:
+                return sala_comum.tratar(msg)
+            if sala_do_pedido() == config.SALA_COMUM:
+                return registo.chamada_basica(msg)
+
+        # O Route e o Contact guiam os pedidos seguintes; os cabeçalhos
+        # To/From ainda identificam a sala mesmo depois de o R-URI mudar.
         sala = sala_do_pedido()
         if sala == config.SALA_COMUM:
             return sala_comum.tratar(msg)
