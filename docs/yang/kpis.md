@@ -53,7 +53,15 @@ Propõe-se manter duas cópias dos mesmos valores acumulados para todo o serviç
 
 A consulta por gNMI `Get` deve devolver os valores acumulados sem os alterar. O total deve corresponder à soma das salas na mesma leitura. Propõe-se usar a cópia persistente como fonte da consulta. O reinício do serviço e a mudança de dia não repõem os contadores a zero. Uma falha de leitura deve ser assinalada ao operador, sem apresentar zeros como se fossem medições válidas.
 
-O [modelo YANG](conference-control-kpi.yang) define os nove indicadores como dados de estado (`config false`) em `/conference-control/kpis`. A tecnologia de persistência e o eventual suporte de `Subscribe` ficam por decidir.
+O [modelo YANG](conference-control-kpi.yang) define os nove indicadores como dados de estado (`config false`) em `/conference-control/kpis`. O suporte de `Subscribe` fica por decidir.
+
+### Persistência em SQLite
+
+O Kamailio guarda a base de dados em `/var/lib/conference-control/kpis.db` no volume Docker `kpi-data`. A variável `KPI_DB_PATH` define o caminho. Na sua ausência, o módulo usa `kpis.db` na pasta de trabalho. Eliminar o volume apaga o histórico.
+
+A tabela `kpis` contém uma linha por contador de base. A coluna `nome` é a chave primária e `valor` contém a representação decimal em texto para preservar toda a gama de `uint64`. O total de conferências é calculado na leitura. Apenas uma instância do Kamailio e os respetivos processos devem escrever nesta base de dados. Cada incremento atualiza a memória após a confirmação da transação. Se a escrita falhar, o módulo propaga o erro e mantém o valor anterior em memória.
+
+Para testar a recuperação com bases de dados temporárias, executar `python3 -m unittest discover -s tests -p "test_kpi*.py" -v` na raiz do projeto. O teste `test_reinicio` usa dois intérpretes Python independentes. O teste `test_quatro_processos` compara os valores em memória com os recuperados após os incrementos concorrentes.
 
 ## 4. Critérios de aceitação propostos
 

@@ -1,6 +1,8 @@
 """Verificar os pontos de contagem SIP com uma simulação da interface KEMI."""
 
 import sys
+import os
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -8,6 +10,11 @@ from unittest.mock import MagicMock, patch
 
 class TestIndicadoresSIP(unittest.TestCase):
     def setUp(self):
+        pasta = tempfile.TemporaryDirectory()
+        self.addCleanup(pasta.cleanup)
+        ambiente = patch.dict(os.environ, KPI_DB_PATH=os.path.join(pasta.name, "kpis.db"))
+        ambiente.start()
+        self.addCleanup(ambiente.stop)
         self.ksr = MagicMock()
         self.ksr.tm.t_is_canceled.return_value = -1
         self.ksr.tm.t_relay.return_value = 1

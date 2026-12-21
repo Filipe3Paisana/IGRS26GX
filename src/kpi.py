@@ -1,5 +1,8 @@
-"""Contadores não persistentes, partilhados pelos processos do Kamailio."""
+"""Contadores partilhados pelos processos do Kamailio, com persistência em SQLite."""
 
+import os
+import sqlite3
+from contextlib import closing
 from multiprocessing import get_context
 
 # O total é calculado na leitura para evitar divergências entre contadores.
@@ -24,14 +27,34 @@ _NOMES = _SALAS + (
 _INDICE = {nome: i for i, nome in enumerate(_NOMES)}
 _MAXIMO = (1 << 64) - 1
 _contadores = None
+_caminho = None
 
 
 def init():
-    """Reservar a memória uma única vez, antes de o Kamailio criar os processos."""
-    global _contadores
-    if _contadores is None:
-        # Os processos herdam o vetor de inteiros sem sinal e o mesmo bloqueio.
-        _contadores = get_context("fork").Array("Q", len(_NOMES))
+    """Repor os contadores antes de o Kamailio criar os processos."""
+    global _contadores, _caminho
+    if _contadores is not None:
+        return
+
+    caminho = os.environ.get("KPI_DB_PATH", "kpis.db")
+    memoria = get_context("fork").Array("Q", len(_NOMES))
+    # Fechar a ligação antes da criação dos processos. O SQLite só admite
+    # inteiros com sinal de 64 bits, pelo que guardamos o uint64 em decimal.
+    with closing(sqlite3.connect(caminho)) as bd, bd:
+        bd.execute("CREATE TABLE IF NOT EXISTS kpis "
+                   "(nome TEXT PRIMARY KEY, valor TEXT NOT NULL)")
+        bd.executemany("INSERT OR IGNORE INTO kpis VALUES (?, '0')",
+                       [(nome,) for nome in _NOMES])
+        valores = dict(bd.execute("SELECT nome, valor FROM kpis"))
+        for nome, indice in _INDICE.items():
+            valor = int(valores[nome])
+            if not 0 <= valor <= _MAXIMO:
+                raise ValueError("Valor inválido na base de dados: " + nome)
+            memoria[indice] = valor
+        if sum(memoria[_INDICE[nome]] for nome in _SALAS) > _MAXIMO:
+            raise OverflowError("O total guardado excede o limite de uint64.")
+    _caminho = caminho
+    _contadores = memoria
 
 
 def inc(nome, valor=1):
@@ -53,6 +76,12 @@ def inc(nome, valor=1):
             limite = _MAXIMO
         if novo > limite:
             raise OverflowError("O incremento excede o limite de uint64.")
+        # Só publicar o valor em memória depois de confirmar a transação.
+        with closing(sqlite3.connect(_caminho)) as bd, bd:
+            resultado = bd.execute("UPDATE kpis SET valor = ? WHERE nome = ?",
+                                   (str(novo), nome))
+            if resultado.rowcount != 1:
+                raise sqlite3.DatabaseError("Contador em falta: " + nome)
         dados[indice] = novo
 
 
