@@ -18,9 +18,11 @@ services:
     environment:
       - SIP_DOMAIN=acme.operador
       - WITH_DB=no
+      - KPI_DB_PATH=/var/lib/conference-control/kpis.db
     volumes:
       - ./config/kamailio.cfg:/etc/kamailio/kamailio.cfg:ro
       - ./src:/etc/kamailio/igrs:ro
+      - kpi-data:/var/lib/conference-control
     restart: unless-stopped
 
   sems:
@@ -114,6 +116,7 @@ networks:
     driver: bridge
 
 volumes:
+  kpi-data:
   twinkle-alice:
   twinkle-bob:
   twinkle-leader:

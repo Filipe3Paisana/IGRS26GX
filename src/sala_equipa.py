@@ -35,7 +35,7 @@ SALA_AOR = "sip:%s@%s" % (config.SALA_EQUIPA, config.DOMINIO)
 
 # Nomes das funções que o Kamailio chama mais tarde (métodos da classe em kamailio.py)
 CB_RESPOSTA = "ksr_sala_equipa_resposta"     # t_on_reply: respostas do SEMS ao leader
-CB_FALHA = "ksr_sala_equipa_falha"           # t_on_failure: SEMS falhou ou timeout
+CB_FALHA = "ksr_sala_equipa_falha"           # t_on_failure: prazo de decisão do chefe
 CB_CONTINUAR = "ksr_sala_equipa_continuar"   # t_continue: decisão do leader
 
 
@@ -90,7 +90,6 @@ def abrir_sala():
     (função resposta), para não ficar "aberta" se o SEMS falhar."""
     KSR.info("  leader entra na sala de equipa\n")
     KSR.tm.t_on_reply(CB_RESPOSTA)
-    KSR.tm.t_on_failure(CB_FALHA)
     return encaminhamento.encaminhar_para_servidor_conf(config.SALA_EQUIPA)
 
 
@@ -207,7 +206,8 @@ def continuar(msg):
         return encaminhamento.encaminhar_para_servidor_conf(config.SALA_EQUIPA)
     # 603 Decline (RFC 3261, 21.6.2): o destino recusou explicitamente.
     KSR.info("  pedido de %s RECUSADO pelo leader\n" % aor)
-    kpi.inc("pedidos_recusados_leader")
+    if tecla == "*":
+        kpi.inc("pedidos_recusados_leader")
     KSR.tm.t_reply(603, "Decline")
     return 1
 
@@ -222,8 +222,6 @@ def falha(msg):
         limpar_pedido()
         kpi.inc("pedidos_sem_resposta_leader")
         return 1                           # o tm responde 408 Request Timeout
-    # O SEMS não respondeu ou respondeu com erro (INVITE do leader ou pedido aceite).
-    kpi.inc("conferencias_falhadas")
     return 1
 
 

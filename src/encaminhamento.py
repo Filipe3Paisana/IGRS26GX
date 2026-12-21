@@ -9,6 +9,7 @@
 import KSR as KSR
 
 import config
+import kpi
 
 
 def relay():
@@ -40,7 +41,21 @@ def encaminhar_para_servidor_conf(sala):
     KSR.info("  sala %s -> servidor de conferencias %s\n" % (sala, destino))
     KSR.pv.sets("$ru", destino)
     KSR.rr.record_route()
+    # Só a partir daqui uma falha diz respeito à tentativa de entrada no SEMS.
+    # Num pedido aceite, substitui a função de espera pela decisão do chefe.
+    KSR.tm.t_on_failure("ksr_falha_sems")
     return relay()
+
+
+def falha_sems():
+    """Contar falhas técnicas da transação de entrada em qualquer sala."""
+    if KSR.tm.t_is_canceled() > 0:
+        return 1
+    # Prazo de resposta esgotado (408/504) ou serviço indisponível (503).
+    # O 503 local da sala fechada nunca passa por esta função.
+    if KSR.pv.geti("$T_reply_code") in (408, 503, 504):
+        kpi.inc("conferencias_falhadas")
+    return 1
 
 
 def pedido_em_dialogo(metodo):
