@@ -16,10 +16,12 @@ def tratar(msg):
       - corpo da MESSAGE ($rb, sem espaços/quebras de linha) igual a PIN_VALIDO
         -> 200 OK
       - outro corpo -> 403 Forbidden
-      - (opcional) contar com kpi.inc("pin_validos") / kpi.inc("pin_invalidos")
 
     TODO (B): implementar. Até lá responde 501 Not Implemented
     (RFC 3261, 21.5.2: o servidor não suporta a funcionalidade pedida).
     """
+    # Ativar nos respetivos ramos quando a validação estiver implementada.
+    # kpi.inc("pin_validos")    # PIN correto (200)
+    # kpi.inc("pin_invalidos")  # PIN incorreto (403)
     KSR.sl.send_reply(501, "Not Implemented")
     return 1

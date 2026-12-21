@@ -18,6 +18,9 @@ def tratar(msg):
         return encaminhamento.pedido_em_dialogo(metodo)
 
     if metodo == "INVITE":
+        # TODO: quando houver controlo de ocupação, executar no primeiro
+        # 200 OK que faça passar a sala de vazia a ocupada, nunca no INVITE:
+        # kpi.inc("conferencias_comuns")
         return encaminhamento.encaminhar_para_servidor_conf(config.SALA_COMUM)
 
     return registo.chamada_basica(msg)

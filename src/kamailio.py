@@ -18,6 +18,7 @@
 import KSR as KSR
 
 import config
+import encaminhamento
 import registo
 import sala_comum
 import sala_equipa
@@ -79,8 +80,8 @@ class kamailio:
         #    de 401/407). É o código para "o uso do serviço é proibido".
         if dominio_do_pedido(metodo) != config.DOMINIO:
             KSR.info("  dominio externo (%s): 403\n" % dominio_do_pedido(metodo))
-            kpi.inc("registos_rejeitados" if metodo == "REGISTER" else "pedidos_dominio_externo")
             if metodo != "ACK":          # um ACK nunca tem resposta (RFC 3261, 17.1.1.3)
+                kpi.inc("registos_rejeitados" if metodo == "REGISTER" else "pedidos_dominio_externo")
                 KSR.sl.send_reply(403, "Forbidden")
             return 1
 
@@ -124,6 +125,12 @@ class kamailio:
     # Funções que o módulo tm chama mais tarde pelo nome (sala de equipa, C):
     # t_on_reply() e t_on_failure() recebem o nome de um método deste objeto,
     # como o ksr_request_route.
+    def ksr_falha_sems(self, msg):
+        return encaminhamento.falha_sems()
+
+    def ksr_sala_equipa_continuar(self, msg):
+        return sala_equipa.continuar(msg)
+
     def ksr_sala_equipa_resposta(self, msg):
         return sala_equipa.resposta(msg)
 
