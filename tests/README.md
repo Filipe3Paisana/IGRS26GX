@@ -28,6 +28,13 @@ tests/capturar.sh T01-registo-ok register alice acme.operador 3600 --espera 200
 | [T06](T06-chamada-destino-nao-registado.md) | chamada para não registado | 404 | #4 |
 | [T07](T07-chamada-origem-externa.md) | chamada de domínio externo | 403 | #4 |
 | [T08](T08-metodo-nao-suportado.md) | método não suportado | 405 | #4 |
+| [T09](T09-sala-equipa-fechada.md) | sala de equipa fechada | 503 | #8 |
+| [T10](T10-sala-equipa-abrir-fechar.md) | leader abre e fecha a sala; domínio externo | 200, 403, 503 | #8 |
+| [T11](T11-sala-equipa-pedido-aceite.md) | pedido aceite pelo leader (#) | 200 | #9 |
+| [T12](T12-sala-equipa-pedido-recusado.md) | pedido recusado pelo leader (*) | 603 | #9 |
+| [T13](T13-sala-equipa-sem-resposta.md) | o leader não decide a tempo | 408 | #9 |
+| [T14](T14-sala-equipa-pedido-cancelado.md) | quem pediu desiste (CANCEL) | 487 | #9 |
+| [T15](T15-sala-equipa-ocupada.md) | segundo pedido enquanto o leader decide | 486 | #9 |
 | [T09](T09-sala-comum-ok.md) | entrada e saída da sala comum | 200 ao INVITE e BYE | #5 |
 | [T10](T10-sala-comum-dominio-externo.md) | acesso externo à sala comum | 403 | #5 |
 
