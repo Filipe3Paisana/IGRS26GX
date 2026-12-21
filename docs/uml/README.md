@@ -14,7 +14,7 @@ resposta SIP (ou gNMI) que alguém tem de implementar. Os números F1, F2, … i
 | 02 | [Registo e deregisto: sequência (T01–T04)](img/02-registo-sequencia.svg) | #3 | A | DoD |
 | 03 | [Chamada: sequência + Connection State View (T05)](img/03-chamada-sequencia.svg) | #4 | A | DoD |
 | 04 | [Chamadas rejeitadas e CANCEL (T06–T08)](img/04-chamadas-rejeitadas-sequencia.svg) | #4 | A | DoD |
-| 05 | [Sala comum: entrar, sair, 403, falhas do SEMS (408, 5xx, 500)](img/05-sala-comum-sequencia.svg) | #5 | B | Proposta |
+| 05 | [Sala comum: sequência + Connection State View (T18)](img/05-sala-comum-sequencia.svg) | #5 | B | DoD |
 | 06 | [Acesso por PIN, alternativa ao domínio](img/06-pin-sequencia.svg) | #6 | B | Proposta |
 | 07 | [Sala de equipa: diagrama de estados (abre com o 200 OK do SEMS)](img/07-sala-equipa-estados.svg) | #8, #9 | C | Proposta |
 | 08 | [Sala de equipa: abrir e fechar (leader), 503, 403](img/08-sala-equipa-abrir-sequencia.svg) | #8 | C | Proposta |
