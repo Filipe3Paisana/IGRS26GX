@@ -1,0 +1,123 @@
+module conference-control-kpi {
+  yang-version 1.1;
+  namespace "urn:igrs26g10:conference-control-kpi";
+  prefix cckpi;
+
+  organization "IGRS26G10";
+  description
+    "Indicadores de desempenho do serviço ConferenceControl 2.0.
+     Os valores acumulados abrangem todos os processos do Kamailio.
+     Começam em zero na primeira execução e são repostos a partir
+     dos valores persistentes após cada reinício. As retransmissões
+     SIP não originam novas contagens.";
+
+  revision 2026-12-21 {
+    description
+      "Primeira versão dos indicadores de conferências, decisões
+       do chefe de equipa e controlo de acesso.";
+    reference
+      "ConferenceControl 2.0, docs/yang/kpis.md.";
+  }
+
+  container conference-control {
+    config false;
+    description
+      "Dados operacionais do serviço ConferenceControl 2.0.";
+
+    container kpis {
+      description
+        "Contadores cumulativos do serviço. Uma entrada fica
+         confirmada quando o Kamailio recebe do servidor de
+         conferências (SEMS) um 200 OK para o INVITE inicial.
+         Cada período de ocupação contínua de uma sala corresponde
+         a uma conferência, mesmo com um único participante.";
+
+      leaf conferencias_totais {
+        type uint64;
+        units "conferências";
+        mandatory true;
+        description
+          "Soma de conferencias_comuns e conferencias_equipa,
+           calculada com os valores da mesma leitura.";
+      }
+
+      leaf conferencias_comuns {
+        type uint64;
+        units "conferências";
+        mandatory true;
+        description
+          "Conferências iniciadas pela primeira entrada confirmada
+           na sala comum vazia. Só se conta uma nova conferência
+           após a saída do último participante.";
+      }
+
+      leaf conferencias_equipa {
+        type uint64;
+        units "conferências";
+        mandatory true;
+        description
+          "Conferências iniciadas pela entrada confirmada do chefe
+           de equipa na sala fechada. A entrada de outros membros
+           não altera este valor.";
+      }
+
+      leaf conferencias_falhadas {
+        type uint64;
+        units "tentativas de entrada";
+        mandatory true;
+        description
+          "Tentativas de entrada em qualquer sala que falharam por
+           indisponibilidade do SEMS ou falha da rede até ao SEMS.
+           Excluem-se rejeições locais, recusas, cancelamentos e
+           pedidos que ficaram sem resposta do chefe de equipa.";
+      }
+
+      leaf pedidos_aceites_leader {
+        type uint64;
+        units "pedidos";
+        mandatory true;
+        description
+          "Pedidos pendentes aceites pelo chefe de equipa com a
+           tecla # por SIP INFO, mesmo que a entrada falhe depois.";
+      }
+
+      leaf pedidos_recusados_leader {
+        type uint64;
+        units "pedidos";
+        mandatory true;
+        description
+          "Pedidos pendentes recusados pelo chefe de equipa com a
+           tecla * por SIP INFO, dando origem a 603 Decline.";
+      }
+
+      leaf pedidos_sem_resposta_leader {
+        type uint64;
+        units "pedidos";
+        mandatory true;
+        description
+          "Pedidos ainda pendentes quando termina o prazo de
+           decisão do chefe de equipa. Excluem-se os pedidos
+           cancelados e as falhas de resposta do SEMS.";
+      }
+
+      leaf registos_rejeitados {
+        type uint64;
+        units "pedidos";
+        mandatory true;
+        description
+          "Pedidos REGISTER rejeitados pelo filtro de domínio com
+           403 Forbidden, incluindo os de cancelamento do registo.";
+      }
+
+      leaf pedidos_dominio_externo {
+        type uint64;
+        units "pedidos";
+        mandatory true;
+        description
+          "Pedidos rejeitados pelo filtro de domínio com 403
+           Forbidden, incluindo os relativos a chamadas fora das
+           salas. Excluem-se os métodos REGISTER e ACK.";
+      }
+    }
+  }
+}

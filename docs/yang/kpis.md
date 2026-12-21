@@ -53,7 +53,7 @@ Propõe-se manter duas cópias dos mesmos valores acumulados para todo o serviç
 
 A consulta por gNMI `Get` deve devolver os valores acumulados sem os alterar. O total deve corresponder à soma das salas na mesma leitura. Propõe-se usar a cópia persistente como fonte da consulta. O reinício do serviço e a mudança de dia não repõem os contadores a zero. Uma falha de leitura deve ser assinalada ao operador, sem apresentar zeros como se fossem medições válidas.
 
-O modelo previsto, `conference-control-kpi.yang`, deverá expor os nove indicadores como dados de estado (`config false`). Os caminhos definitivos, a tecnologia de persistência e o eventual suporte de `Subscribe` ficam para a fase de desenho.
+O [modelo YANG](conference-control-kpi.yang) define os nove indicadores como dados de estado (`config false`) em `/conference-control/kpis`. A tecnologia de persistência e o eventual suporte de `Subscribe` ficam por decidir.
 
 ## 4. Critérios de aceitação propostos
 
