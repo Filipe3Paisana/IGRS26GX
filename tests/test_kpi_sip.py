@@ -63,3 +63,26 @@ class TestIndicadoresSIP(unittest.TestCase):
         self.app.ksr_sala_equipa_falha(None)
         self.assertEqual(self.ler()["pedidos_sem_resposta_leader"], 1)
         self.assertEqual(self.ler()["conferencias_falhadas"], 0)
+
+    def test_ocupacao_comum(self):
+        self.pv["$rm"] = "INVITE"
+        self.comum.tratar(None)
+        resposta = getattr(self.app, self.ksr.tm.t_on_reply.call_args[0][0])
+        self.pv.update({"$ci": "a", "$ft": "alice", "$tt": "sems", "$rs": 180})
+        resposta(None)
+        self.assertEqual(self.ler()["conferencias_comuns"], 0)
+        self.pv["$rs"] = 200
+        resposta(None)
+        resposta(None)
+        self.pv.update({"$ci": "b", "$ft": "bob"})
+        resposta(None)
+        self.assertEqual(self.ler()["conferencias_totais"], 1)
+        self.ksr.rr.loose_route.return_value = 1
+        self.pv.update({"$rm": "BYE", "$ft": "sems", "$tt": "bob"})
+        self.comum.tratar(None)
+        self.comum.tratar(None)
+        self.pv.update({"$ci": "a", "$ft": "alice", "$tt": "sems"})
+        self.comum.tratar(None)
+        self.pv.update({"$rm": "INVITE", "$ci": "c"})
+        resposta(None)
+        self.assertEqual(self.ler()["conferencias_totais"], 2)
