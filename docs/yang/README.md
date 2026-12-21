@@ -1,2 +1,5 @@
 # Modelo YANG dos KPIs – Responsável: D
-Colocar aqui `conference-control-kpi.yang`.
+
+A [especificação dos indicadores de desempenho](kpis.md) apresenta as regras de contagem e os critérios de aceitação propostos para os cartões #11 e #10.
+
+Ficheiro previsto para o modelo YANG — `conference-control-kpi.yang`.
