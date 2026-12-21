@@ -1,6 +1,6 @@
 @startuml 05-sala-comum-sequencia
 !include _estilo.iuml
-title Cartão #5 · Sala comum · sequência SIP e Connection State View (T11)
+title Cartão #5 · Sala comum · sequência SIP e Connection State View (T18)
 autonumber "<b>F0"
 
 participant "Alice\n192.168.16.6:5080" as A
@@ -76,6 +76,6 @@ legend bottom
   | Bob · 436 BYE | z9hG4bKuoonmyqe | 1,131 ms | z9hG4bK0fc.e151d0e7d51256f86f0052389e321bca.0 | 0,403 ms |
   | Alice · 189 BYE | z9hG4bKrfwucdus | 1,336 ms | z9hG4bKa87.46253906b097460a630d2a60f678b1ff.0 | 0,326 ms |
 
-  Captura: tests/captures/T11-sala-comum-media.pcapng
+  Captura: tests/captures/T18-sala-comum-media.pcapng
 endlegend
 @enduml
