@@ -68,7 +68,7 @@ https://trello.com/c/sneSuklV
 - [x] INVITE de domínio externo responde 403 Forbidden (testar o filtro do #3)
 - [x] BYE encaminhado para o servidor de conferências
 - [x] Diagrama de sequência + Connection State View
-- [ ] Testes + captura (utilizador acme e utilizador externo)
+- [x] Testes + captura (utilizador acme e utilizador externo)
 
 ## #6 · Validar acesso por PIN · 2 SP · B · Sprint 2
 https://trello.com/c/g4139gtC
