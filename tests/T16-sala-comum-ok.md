@@ -1,11 +1,11 @@
-# T09 – Entrada e saída da sala comum
+# T16 – Entrada e saída da sala comum
 
 **Cartão Trello** #5
 
 Um utilizador de `acme.operador` entra em `sip:common@acme.operador` e termina a sessão. Com Kamailio e SEMS em execução:
 
 ```bash
-tests/capturar.sh T09-sala-comum-ok chamada alice common --sem-registo-destino --espera 200
+tests/capturar.sh T16-sala-comum-ok chamada alice common --sem-registo-destino --espera 200
 ```
 
 O cliente envia o INVITE com SDP, usa o Contact e o Record-Route da resposta para enviar ACK e BYE, e exige 200 nos dois pedidos com resposta final.
@@ -40,4 +40,4 @@ Todas as mensagens partilham o Call-ID `1da293463069@192.168.16.7` e a tag From 
 
 O SDP negoceia uma ligação RTP direta entre a Alice e o SEMS. Este teste e a captura verificam a sinalização SIP. A audição entre participantes requer um teste de media com dois terminais.
 
-**Resultado** Passou. [Captura SIP](captures/T09-sala-comum-ok.pcap)
+**Resultado** Passou. [Captura SIP](captures/T16-sala-comum-ok.pcap)

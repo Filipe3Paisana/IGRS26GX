@@ -35,8 +35,8 @@ tests/capturar.sh T01-registo-ok register alice acme.operador 3600 --espera 200
 | [T13](T13-sala-equipa-sem-resposta.md) | o leader não decide a tempo | 408 | #9 |
 | [T14](T14-sala-equipa-pedido-cancelado.md) | quem pediu desiste (CANCEL) | 487 | #9 |
 | [T15](T15-sala-equipa-ocupada.md) | segundo pedido enquanto o leader decide | 486 | #9 |
-| [T09](T09-sala-comum-ok.md) | entrada e saída da sala comum | 200 ao INVITE e BYE | #5 |
 | [T10](T10-sala-comum-dominio-externo.md) | acesso externo à sala comum | 403 | #5 |
+| [T16](T16-sala-comum-ok.md) | entrada e saída da sala comum | 200 ao INVITE e BYE | #5 |
 
 ## Testar com o Twinkle sem interface gráfica
 
