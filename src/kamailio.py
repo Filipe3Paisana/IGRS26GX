@@ -112,6 +112,15 @@ class kamailio:
 
     def ksr_reply_route(self, msg):
         return 1
+    
+    # Funções que o módulo tm chama mais tarde pelo nome (sala de equipa, C):
+    # t_on_reply() e t_on_failure() recebem o nome de um método deste objeto,
+    # como o ksr_request_route.
+    def ksr_sala_equipa_resposta(self, msg):
+        return sala_equipa.resposta(msg)
 
+    def ksr_sala_equipa_falha(self, msg):
+        return sala_equipa.falha(msg)
+    
     def ksr_onsend_route(self, msg):
         return 1
