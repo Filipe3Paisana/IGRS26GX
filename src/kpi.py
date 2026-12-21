@@ -45,6 +45,11 @@ def init():
                    "(nome TEXT PRIMARY KEY, valor TEXT NOT NULL)")
         bd.executemany("INSERT OR IGNORE INTO kpis VALUES (?, '0')",
                        [(nome,) for nome in _NOMES])
+        # A ocupação começa vazia a cada arranque, mas o acumulado mantém-se.
+        bd.execute("CREATE TABLE IF NOT EXISTS sala_comum ("
+                   "chamada TEXT, etiqueta_a TEXT, etiqueta_b TEXT, "
+                   "PRIMARY KEY (chamada, etiqueta_a, etiqueta_b))")
+        bd.execute("DELETE FROM sala_comum")
         valores = dict(bd.execute("SELECT nome, valor FROM kpis"))
         for nome, indice in _INDICE.items():
             valor = int(valores[nome])
@@ -67,22 +72,47 @@ def inc(nome, valor=1):
 
     # O bloqueio tem de abranger a leitura, a soma e a escrita.
     with _contadores.get_lock():
-        dados = _contadores.get_obj()
-        novo = dados[indice] + valor
-        if nome in _SALAS:
-            outro = _SALAS[1] if nome == _SALAS[0] else _SALAS[0]
-            limite = _MAXIMO - dados[_INDICE[outro]]
-        else:
-            limite = _MAXIMO
-        if novo > limite:
-            raise OverflowError("O incremento excede o limite de uint64.")
-        # Só publicar o valor em memória depois de confirmar a transação.
         with closing(sqlite3.connect(_caminho)) as bd, bd:
-            resultado = bd.execute("UPDATE kpis SET valor = ? WHERE nome = ?",
-                                   (str(novo), nome))
-            if resultado.rowcount != 1:
-                raise sqlite3.DatabaseError("Contador em falta: " + nome)
-        dados[indice] = novo
+            novo = _incrementar(bd, nome, valor)
+        _contadores[indice] = novo
+
+
+def _incrementar(bd, nome, valor):
+    """Gravar na transação em curso e devolver o valor a publicar após a confirmação."""
+    indice = _INDICE[nome]
+    dados = _contadores.get_obj()
+    novo = dados[indice] + valor
+    if nome in _SALAS:
+        outro = _SALAS[1] if nome == _SALAS[0] else _SALAS[0]
+        limite = _MAXIMO - dados[_INDICE[outro]]
+    else:
+        limite = _MAXIMO
+    if novo > limite:
+        raise OverflowError("O incremento excede o limite de uint64.")
+    resultado = bd.execute("UPDATE kpis SET valor = ? WHERE nome = ?", (str(novo), nome))
+    if resultado.rowcount != 1:
+        raise sqlite3.DatabaseError("Contador em falta: " + nome)
+    return novo
+
+
+def dialogo_comum(chamada, origem, destino, entrada):
+    """Registar um 200 OK inicial ou a saída por BYE, em qualquer sentido."""
+    if not (chamada and origem and destino):
+        return
+    chave = (chamada, *sorted((origem, destino)))
+    # Serializar a mudança de ocupação e o incremento entre processos.
+    with _contadores.get_lock():
+        with closing(sqlite3.connect(_caminho)) as bd, bd:
+            if not entrada:
+                bd.execute("DELETE FROM sala_comum WHERE chamada=? AND etiqueta_a=? "
+                           "AND etiqueta_b=?", chave)
+                return
+            vazia = bd.execute("SELECT 1 FROM sala_comum LIMIT 1").fetchone() is None
+            bd.execute("INSERT OR IGNORE INTO sala_comum VALUES (?, ?, ?)", chave)
+            if not vazia:
+                return
+            novo = _incrementar(bd, "conferencias_comuns", 1)
+        _contadores[_INDICE["conferencias_comuns"]] = novo
 
 
 def ler_todos():

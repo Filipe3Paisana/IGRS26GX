@@ -131,6 +131,9 @@ class kamailio:
     def ksr_sala_equipa_continuar(self, msg):
         return sala_equipa.continuar(msg)
 
+    def ksr_sala_comum_resposta(self, msg):
+        return sala_comum.resposta(msg)
+
     def ksr_sala_equipa_resposta(self, msg):
         return sala_equipa.resposta(msg)
 
