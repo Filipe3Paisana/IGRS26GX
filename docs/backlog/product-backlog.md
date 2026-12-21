@@ -128,10 +128,10 @@ https://trello.com/c/MFlX09Dh
 - **Quero:** consultar os KPIs através de uma interface gNMI
 - **Para:** monitorizar o serviço de forma standard
 
-- [ ] Servidor gNMI a expor os KPIs do modelo YANG
-- [ ] Pedido Get a funcionar
-- [ ] Teste com gnmic + captura
-- [ ] Documentar no GitHub
+- [x] Servidor gNMI a expor os KPIs do modelo YANG
+- [x] Pedido Get a funcionar
+- [x] Teste com gnmic + captura
+- [x] Documentar no GitHub
 
 ## #11 · Modelo YANG e contadores dos KPIs · 3 SP · D · Sprint 1
 https://trello.com/c/a2N17PqG
@@ -139,12 +139,12 @@ https://trello.com/c/a2N17PqG
 - **Quero:** ter as métricas do serviço definidas formalmente e guardadas
 - **Para:** monitorizar o desempenho do serviço
 
-- [ ] Definir lista de KPIs (conferências totais, falhadas, recusadas pelo leader, registos rejeitados...)
-- [ ] Escrever o ficheiro .yang
-- [ ] Validar o .yang com pyang
-- [ ] Contadores em memória (não persistente)
-- [ ] Contadores guardados em ficheiro/SQLite (persistente)
-- [ ] Disponibilizar a função `kpi.inc()` aos colegas até 1 dez
+- [x] Definir lista de KPIs (conferências totais, falhadas, recusadas pelo leader, registos rejeitados...)
+- [x] Escrever o ficheiro .yang
+- [x] Validar o .yang com pyang
+- [x] Contadores em memória (não persistente)
+- [x] Contadores guardados em ficheiro/SQLite (persistente)
+- [x] Disponibilizar a função `kpi.inc()` aos colegas até 1 dez
 
 ---
 
