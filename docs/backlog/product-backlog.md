@@ -64,10 +64,10 @@ https://trello.com/c/sneSuklV
 - **Quero:** entrar e sair da sala comum (sip:common@acme.operador)
 - **Para:** reunir com qualquer colega da empresa
 
-- [ ] INVITE de utilizador acme encaminhado para o servidor de conferências
-- [ ] INVITE de domínio externo responde 403 Forbidden (testar o filtro do #3)
-- [ ] BYE encaminhado para o servidor de conferências
-- [ ] Diagrama de sequência + Connection State View
+- [x] INVITE de utilizador acme encaminhado para o servidor de conferências
+- [x] INVITE de domínio externo responde 403 Forbidden (testar o filtro do #3)
+- [x] BYE encaminhado para o servidor de conferências
+- [x] Diagrama de sequência + Connection State View
 - [ ] Testes + captura (utilizador acme e utilizador externo)
 
 ## #6 · Validar acesso por PIN · 2 SP · B · Sprint 2

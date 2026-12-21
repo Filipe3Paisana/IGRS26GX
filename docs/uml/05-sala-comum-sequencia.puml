@@ -1,92 +1,81 @@
 @startuml 05-sala-comum-sequencia
 !include _estilo.iuml
-title Cartão #5 (B) · Sala comum sip:common@acme.operador – proposta de desenho
+title Cartão #5 · Sala comum · sequência SIP e Connection State View (T11)
 autonumber "<b>F0"
 
-participant "terminal_alice\n<size:10>sip:alice@acme.operador</size>" as A
-participant "terminal_bob\n<size:10>sip:bob@acme.operador</size>" as B
-participant "terminal_manel\n<size:10>sip:manel@outro.operador</size>" as M
-participant "kamailio\n<size:10>acme.operador:5060</size>" as K
-participant "sems\n<size:10>servidor de conferências · sipnet.sems:5050</size>" as S
+participant "Alice\n192.168.16.6:5080" as A
+participant "Bob\n192.168.16.5:5090" as B
+participant "Kamailio\n192.168.16.3:5060" as K
+participant "SEMS · sala common\n192.168.16.2:5050" as S
 
-== alice entra na sala comum ==
-A -> K : INVITE sip:common@acme.operador (SDP)
-note right of K
-  sala_comum.tratar():
-  KSR.tm.t_on_reply(...) e KSR.tm.t_on_failure(...)
-  encaminhamento.encaminhar_para_servidor_conf("common")
-  R-URI → sip:common@sipnet.sems:5050
-  record_route(); t_relay(): responde 100 Trying e reencaminha
-end note
+== Alice entra · 20:30:08 ==
+A -> K : INVITE sip:common@acme.operador\nCSeq 188 · SDP oferta
 K --> A : 100 Trying
-K -> S : INVITE sip:common@sipnet.sems:5050 (SDP)
-S --> K : 200 OK (SDP do SEMS)
-note right of K : onreply route: 200 OK do SEMS\n→ kpi.inc("conferencias_comum")\n(só conta as que correm bem)
-K --> A : 200 OK (SDP do SEMS)
-A -> K : ACK (Route: kamailio)
-K -> S : ACK
-autonumber stop
-A <-[#8A63D2,bold]> S : RTP alice ↔ SEMS
-autonumber resume "<b>F0"
-note right of S #EDE7F9 : <b>CSV</b>  alice ●━━● SEMS
-
-== bob entra na mesma sala ==
-B -> K : INVITE sip:common@acme.operador (SDP)
-K --> B : 100 Trying
-K -> S : INVITE sip:common@sipnet.sems:5050 (SDP)
-S --> K : 200 OK
-K --> B : 200 OK
-B -> K : ACK
-K -> S : ACK
-autonumber stop
-B <-[#8A63D2,bold]> S : RTP bob ↔ SEMS
-autonumber resume "<b>F0"
-note right of S #EDE7F9 : <b>CSV</b>  alice ━●━ bob\n(o SEMS mistura o áudio)
-
-== manel (outro.operador, sem PIN validado) tenta entrar ==
-M -> K : INVITE sip:common@acme.operador\nFrom: sip:manel@outro.operador
-note right of K : kamailio.py: domínio externo e sem PIN\n(com PIN validado entrava, diagrama 06)
-K --> M : 403 Forbidden
-M -> K : ACK
-
-== alice sai da sala ==
-A -> K : BYE (Route: kamailio)
-note right of K : sala_comum.tratar() com $tt:\nencaminhamento.pedido_em_dialogo()
-K -> S : BYE
-S --> K : 200 OK
+K -> S : INVITE sip:common@sipnet.sems:5050\nRecord-Route
+S --> K : 200 OK · CSeq 188 INVITE\nContact do SEMS · SDP resposta
 K --> A : 200 OK
-note right of S #EDE7F9 : <b>CSV</b>  bob ●━━● SEMS\n(a alice saiu)
+A -> K : ACK · CSeq 188 · Route
+K -> S : ACK
 
-== falha: servidor de conferências indisponível ou falha na rede ==
-B -> K : INVITE sip:common@acme.operador
+note over A,S #EDE7F9
+  **Connection State View · Alice**
+  Alice 192.168.16.6:8888 ↔ SEMS 192.168.16.2:1028 (RTP)
+end note
+
+== Bob entra · 20:30:16 ==
+B -> K : INVITE sip:common@acme.operador\nCSeq 435 · SDP oferta
 K --> B : 100 Trying
-alt o SEMS não responde (processo parado, pacotes perdidos)
-  K -> S : INVITE (retransmitido pelo tm)
-  note right of K
-    sem resposta até expirar o timer do tm (fr_timer)
-    → o tm gera 408 e corre a failure route:
-    kpi.inc("conferencias_falhadas")
-  end note
-  K --> B : 408 Request Timeout
-  B -> K : ACK
-else o SEMS responde com erro 5xx
-  K -> S : INVITE
-  S --> K : 5xx (ex.: 500 ou 503)
-  K -> S : ACK (gerado pelo tm)
-  note right of K
-    failure route: kpi.inc("conferencias_falhadas")
-    um 503 não se reencaminha: o proxy responde 500
-    (RFC 3261, 16.7, passo 6)
-  end note
-  K --> B : 500 Server Internal Error
-  B -> K : ACK
-else o t_relay() falha logo (container sems parado: sipnet.sems não resolve)
-  note right of K
-    t_relay() < 0 → encaminhamento.relay() responde 500
-    (não há failure route: o pedido nem saiu)
-    → kpi.inc("conferencias_falhadas") também aqui
-  end note
-  K --> B : 500 Server Internal Error
-  B -> K : ACK
-end
+K -> S : INVITE sip:common@sipnet.sems:5050\nRecord-Route
+S --> K : 200 OK · CSeq 435 INVITE\nContact do SEMS · SDP resposta
+K --> B : 200 OK
+B -> K : ACK · CSeq 435 · Route
+K -> S : ACK
+
+note over A,S #EDE7F9
+  **Connection State View · Alice e Bob**
+  Alice 192.168.16.6:8888 ↔ SEMS 192.168.16.2:1028 (RTP)
+  Bob 192.168.16.5:7776 → SEMS 192.168.16.2:1030 (RTP)
+  SEMS 192.168.16.2:1030 → Bob 192.168.16.5:7777 (RTP)
+end note
+
+== Bob sai · 20:30:30 ==
+B -> K : BYE · CSeq 436 · Route
+K -> S : BYE
+S --> K : 200 OK · CSeq 436 BYE
+K --> B : 200 OK
+
+note over A,S #EDE7F9
+  **Connection State View · Alice permanece**
+  Alice 192.168.16.6:8888 ↔ SEMS 192.168.16.2:1028 (RTP)
+end note
+
+== Alice sai · 20:30:34 ==
+A -> K : BYE · CSeq 189 · Route
+K -> S : BYE
+S --> K : 200 OK · CSeq 189 BYE
+K --> A : 200 OK
+
+note over A,S #EDE7F9
+  **Connection State View · sala vazia após a saída**
+  Sem ligações RTP ativas.
+end note
+
+legend bottom
+  **Diálogos** · do 200 OK do INVITE ao 200 OK do BYE, no lado do terminal
+  | **Terminal** | **Call-ID** | **From tag** | **To tag** | **Duração** |
+  | Alice | mkoqxnmlfaxwsrc@sipnet.alice | onisb | 31DDDD66-6B298C50000D4AEA-3A8246C0 | 25,311 s |
+  | Bob | oquahdpqdlbtrhr@sipnet.bob | xkcqu | 4A641D63-6B298C58000C120C-3A7236C0 | 13,580 s |
+
+  **Pedidos e transações** · branch do Via superior em cada salto
+  Tempos do pedido à resposta final no mesmo salto. Para ACK, tempo de reencaminhamento.
+  | **Terminal · CSeq** | **Branch terminal → Kamailio** | **Tempo** | **Branch Kamailio → SEMS** | **Tempo** |
+  | Alice · 188 INVITE | z9hG4bKvhapvehm | 4,012 ms | z9hG4bKb87.66d12ae22a7f136db08f843cfd4fe1b4.0 | 1,341 ms |
+  | Alice · 188 ACK | z9hG4bKbforcbdn | 0,919 ms entre saltos | z9hG4bKb87.8a8f4d09ef383f54246c6af32a3239cd.0 | Sem resposta SIP |
+  | Bob · 435 INVITE | z9hG4bKfnwxicye | 3,994 ms | z9hG4bK3fc.5c65ce2518aecd2f574bc8954b1f7feb.0 | 1,679 ms |
+  | Bob · 435 ACK | z9hG4bKserunvkd | 0,705 ms entre saltos | z9hG4bK3fc.7869d30e4736bee1ec9bba9156af8598.0 | Sem resposta SIP |
+  | Bob · 436 BYE | z9hG4bKuoonmyqe | 1,131 ms | z9hG4bK0fc.e151d0e7d51256f86f0052389e321bca.0 | 0,403 ms |
+  | Alice · 189 BYE | z9hG4bKrfwucdus | 1,336 ms | z9hG4bKa87.46253906b097460a630d2a60f678b1ff.0 | 0,326 ms |
+
+  Captura: tests/captures/T11-sala-comum-media.pcapng
+endlegend
 @enduml
