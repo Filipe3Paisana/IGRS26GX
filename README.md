@@ -46,6 +46,12 @@ docker compose up -d kamailio sems          # proxy/registrar + servidor de conf
 docker compose logs -f kamailio             # ver os logs do script Python
 docker compose restart kamailio             # recarregar depois de alterar src/
 docker compose --profile terminais up -d    # (opcional) terminais Twinkle alice/bob/leader/manel
+
+
+
+# basic setup order:
+docker compose up -d kamailio sems 
+docker compose --profile terminais up -d terminal_alice terminal_bob terminal_manel
 ```
 
 | Contentor | Hostname | Papel |
