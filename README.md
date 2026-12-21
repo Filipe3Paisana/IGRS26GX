@@ -28,6 +28,7 @@ docs/sprintN/   Sprint Backlog, Definition of Ready/Done, diagramas
 docs/yang/      modelo YANG dos KPIs
 docs/uml/       diagramas UML (PlantUML) de todas as funcionalidades
 gnmi/           servidor gNMI
+gnmic-client/   cliente gnmic e exemplos de consulta
 tests/          descrição dos testes (.md), cliente SIP de teste e capturas .pcap
 labs/           ficheiros originais dos labs #3, #4 e #5 (referência)
 ```
@@ -52,11 +53,18 @@ docker compose --profile terminais up -d    # (opcional) terminais Twinkle alice
 # basic setup order:
 docker compose up -d kamailio sems 
 docker compose --profile terminais up -d terminal_alice terminal_bob terminal_manel
+
+# Monitorização e consulta dos indicadores
+docker compose --profile monitorizacao up -d --build gnmi gnmic-client
+docker exec -it gnmic-client sh
+# Na shell do cliente, executar ./scripts/todos.sh
 ```
 
 | Contentor | Hostname | Papel |
 |---|---|---|
 | `kamailio` | `acme.operador` | registrar + proxy, executa `src/kamailio.py` (UDP 5060) |
+| `gnmi` | `gnmi` | servidor gNMI (TCP 57400) |
+| `gnmic-client` | `gnmic-client` | [cliente e exemplos de consulta](gnmic-client/README.md) |
 | `sems` | `sipnet.sems` | servidor de conferências (UDP 5050) |
 | `terminal_*` | `sipnet.<nome>` | terminais Twinkle (alice, bob e leader em acme, manel em outro.operador) |
 
