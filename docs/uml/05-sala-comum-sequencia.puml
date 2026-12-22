@@ -1,81 +1,123 @@
 @startuml 05-sala-comum-sequencia
 !include _estilo.iuml
-title Cartão #5 · Sala comum · sequência SIP e Connection State View (T18)
+title Cartão #5 · Sala comum sip:common@acme.operador: sequência, diálogos, transações e CSV (T16–T18)
+
+' Identificadores reais da captura tests/captures/T18-sala-comum-media.pcapng (a Transação #7 é da T17).
+' Os branches do Kamailio estão cortados com "…" (são muito compridos).
+!$D1_CALLID = "mkoqxnmlfaxwsrc@sipnet.alice"
+!$D1_FTAG = "onisb"
+!$D1_TTAG = "31DDDD66-6B298C50000D4AEA-3A8246C0"
+!$D2_CALLID = "oquahdpqdlbtrhr@sipnet.bob"
+!$D2_FTAG = "xkcqu"
+!$D2_TTAG = "4A641D63-6B298C58000C120C-3A7236C0"
+!$T1_A = "alice→kamailio: branch=z9hG4bKvhapvehm"
+!$T1_B = "kamailio→sems: branch=z9hG4bKb87.66d12ae2…"
+!$T2_A = "alice→kamailio: branch=z9hG4bKbforcbdn"
+!$T2_B = "kamailio→sems: branch=z9hG4bKb87.8a8f4d09…"
+!$T3_A = "bob→kamailio: branch=z9hG4bKfnwxicye"
+!$T3_B = "kamailio→sems: branch=z9hG4bK3fc.5c65ce25…"
+!$T4_A = "bob→kamailio: branch=z9hG4bKserunvkd"
+!$T4_B = "kamailio→sems: branch=z9hG4bK3fc.7869d30e…"
+!$T5_A = "bob→kamailio: branch=z9hG4bKuoonmyqe"
+!$T5_B = "kamailio→sems: branch=z9hG4bK0fc.e151d0e7…"
+!$T6_A = "alice→kamailio: branch=z9hG4bKrfwucdus"
+!$T6_B = "kamailio→sems: branch=z9hG4bKa87.46253906…"
+!$T7_A = "manel→kamailio: branch=z9hG4bK32f363d7 (captura T17)"
+
+participant "Diálogos" as DLG <<faixa>>
+participant " " as DLG2 <<faixa>>
+participant "Transações" as TRX <<faixa>>
+participant "terminal_alice\n<size:10>sip:alice@acme.operador</size>" as A
+participant "terminal_bob\n<size:10>sip:bob@acme.operador</size>" as B
+participant "manel\n<size:10>sip:manel@outro.operador</size>" as M
+participant "kamailio\n<size:10>acme.operador:5060</size>" as K
+participant "sems\n<size:10>servidor de conferências · sipnet.sems:5050</size>" as S
+$espaco(DLG, DLG2)
+$espaco(DLG2, TRX)
 autonumber "<b>F0"
 
-participant "Alice\n192.168.16.6:5080" as A
-participant "Bob\n192.168.16.5:5090" as B
-participant "Kamailio\n192.168.16.3:5060" as K
-participant "SEMS · sala common\n192.168.16.2:5050" as S
-
-== Alice entra · 20:30:08 ==
-A -> K : INVITE sip:common@acme.operador\nCSeq 188 · SDP oferta
+== alice entra na sala comum vazia (t = 0 s) ==
+A -> K : INVITE sip:common@acme.operador (SDP)
+$transacao(TRX, 1, "INVITE", $T1_A, $T1_B)
+& note right of K
+  kamailio.py: INVITE sem tag e R-URI sip:common@acme.operador
+  → sala_comum.tratar(): KSR.tm.t_on_reply("ksr_sala_comum_resposta")
+  encaminhar_para_servidor_conf("common"): R-URI → sip:common@sipnet.sems:5050,
+  record_route(), t_on_failure("ksr_falha_sems"), t_relay() (100 Trying)
+end note
 K --> A : 100 Trying
-K -> S : INVITE sip:common@sipnet.sems:5050\nRecord-Route
-S --> K : 200 OK · CSeq 188 INVITE\nContact do SEMS · SDP resposta
-K --> A : 200 OK
-A -> K : ACK · CSeq 188 · Route
+K -> S : INVITE sip:common@sipnet.sems:5050 (SDP)
+$csv(S, csv_05_a_oferta)
+S --> K : 200 OK (SDP do SEMS)
+$dialogo(DLG, 1, $D1_CALLID, $D1_FTAG, $D1_TTAG, "alice ↔ SEMS")
+& note right of K : sala_comum.resposta(): 200 OK → kpi.dialogo_comum(entrada)\nsala estava vazia → conferencias_comuns +1
+K --> A : 200 OK (SDP do SEMS)
+deactivate TRX
+A -> K : ACK (Route: kamailio)
+$transacao(TRX, 2, "ACK ao 2xx", $T2_A, $T2_B)
 K -> S : ACK
+deactivate TRX
+$csv(S, csv_05_a_ativa)
+autonumber stop
+A <-[#8A63D2,bold]> S : RTP alice ↔ SEMS
+autonumber resume "<b>F0"
 
-note over A,S #EDE7F9
-  **Connection State View · Alice**
-  Alice 192.168.16.6:8888 ↔ SEMS 192.168.16.2:1028 (RTP)
-end note
-
-== Bob entra · 20:30:16 ==
-B -> K : INVITE sip:common@acme.operador\nCSeq 435 · SDP oferta
+== bob entra na mesma sala (t = 7,9 s) ==
+B -> K : INVITE sip:common@acme.operador (SDP)
+$transacao(TRX, 3, "INVITE", $T3_A, $T3_B)
 K --> B : 100 Trying
-K -> S : INVITE sip:common@sipnet.sems:5050\nRecord-Route
-S --> K : 200 OK · CSeq 435 INVITE\nContact do SEMS · SDP resposta
+K -> S : INVITE sip:common@sipnet.sems:5050 (SDP)
+$csv(S, csv_05_b_oferta)
+S --> K : 200 OK (SDP do SEMS)
+$dialogo(DLG2, 2, $D2_CALLID, $D2_FTAG, $D2_TTAG, "bob ↔ SEMS")
+& note right of K : kpi.dialogo_comum(entrada): a sala já está ocupada\n→ não é uma conferência nova
 K --> B : 200 OK
-B -> K : ACK · CSeq 435 · Route
+deactivate TRX
+B -> K : ACK (Route: kamailio)
+$transacao(TRX, 4, "ACK ao 2xx", $T4_A, $T4_B)
 K -> S : ACK
+deactivate TRX
+$csv(S, csv_05_b_ativa)
+autonumber stop
+B <-[#8A63D2,bold]> S : RTP bob ↔ SEMS (o SEMS mistura o áudio da alice e do bob)
+autonumber resume "<b>F0"
 
-note over A,S #EDE7F9
-  **Connection State View · Alice e Bob**
-  Alice 192.168.16.6:8888 ↔ SEMS 192.168.16.2:1028 (RTP)
-  Bob 192.168.16.5:7776 → SEMS 192.168.16.2:1030 (RTP)
-  SEMS 192.168.16.2:1030 → Bob 192.168.16.5:7777 (RTP)
-end note
-
-== Bob sai · 20:30:30 ==
-B -> K : BYE · CSeq 436 · Route
+== bob sai (t = 21,5 s) ==
+B -> K : BYE (Route: kamailio)
+$transacao(TRX, 5, "BYE", $T5_A, $T5_B)
+& note right of K : sala_comum.tratar() com $tt: kpi.dialogo_comum(saída)\nencaminhamento.pedido_em_dialogo()
 K -> S : BYE
-S --> K : 200 OK · CSeq 436 BYE
+S --> K : 200 OK
 K --> B : 200 OK
+deactivate TRX
+deactivate DLG2
+note over A, S #DDE6FF : o 200 OK ao BYE termina o <b>Diálogo #2</b>; a alice continua na sala
+$csv(S, csv_05_b_saiu)
 
-note over A,S #EDE7F9
-  **Connection State View · Alice permanece**
-  Alice 192.168.16.6:8888 ↔ SEMS 192.168.16.2:1028 (RTP)
-end note
-
-== Alice sai · 20:30:34 ==
-A -> K : BYE · CSeq 189 · Route
+== alice sai: a sala fica vazia (t = 25,3 s) ==
+A -> K : BYE (Route: kamailio)
+$transacao(TRX, 6, "BYE", $T6_A, $T6_B)
 K -> S : BYE
-S --> K : 200 OK · CSeq 189 BYE
+S --> K : 200 OK
 K --> A : 200 OK
+deactivate TRX
+deactivate DLG
+note over A, S #DDE6FF : o 200 OK ao BYE termina o <b>Diálogo #1</b>; a próxima entrada conta uma conferência nova
+$csv(S, csv_05_fim)
 
-note over A,S #EDE7F9
-  **Connection State View · sala vazia após a saída**
-  Sem ligações RTP ativas.
+== manel (outro.operador) tenta entrar · T17 ==
+M -> K : INVITE sip:common@acme.operador\nFrom: sip:manel@outro.operador
+$transacao(TRX, 7, "INVITE (sem diálogo: resposta de erro)", $T7_A)
+& note right of K : kamailio.py: domínio externo → 403\nkpi.inc("pedidos_dominio_externo")
+K --> M : 403 Forbidden
+M -> K : ACK (mesmo branch)
+deactivate TRX
+
+note over A, S
+  <b>T16</b> (captura T16-sala-comum-ok.pcap): uma só entrada e saída, com o fluxo de F1 a F7 e de F19 a F22.
+  <b>Falhas do SEMS</b> (sem captura): se a transação para o SEMS terminar com 408, 503 ou 504,
+  encaminhamento.falha_sems() (t_on_failure) conta kpi.inc("conferencias_falhadas").
 end note
 
-legend bottom
-  **Diálogos** · do 200 OK do INVITE ao 200 OK do BYE, no lado do terminal
-  | **Terminal** | **Call-ID** | **From tag** | **To tag** | **Duração** |
-  | Alice | mkoqxnmlfaxwsrc@sipnet.alice | onisb | 31DDDD66-6B298C50000D4AEA-3A8246C0 | 25,311 s |
-  | Bob | oquahdpqdlbtrhr@sipnet.bob | xkcqu | 4A641D63-6B298C58000C120C-3A7236C0 | 13,580 s |
-
-  **Pedidos e transações** · branch do Via superior em cada salto
-  Tempos do pedido à resposta final no mesmo salto. Para ACK, tempo de reencaminhamento.
-  | **Terminal · CSeq** | **Branch terminal → Kamailio** | **Tempo** | **Branch Kamailio → SEMS** | **Tempo** |
-  | Alice · 188 INVITE | z9hG4bKvhapvehm | 4,012 ms | z9hG4bKb87.66d12ae22a7f136db08f843cfd4fe1b4.0 | 1,341 ms |
-  | Alice · 188 ACK | z9hG4bKbforcbdn | 0,919 ms entre saltos | z9hG4bKb87.8a8f4d09ef383f54246c6af32a3239cd.0 | Sem resposta SIP |
-  | Bob · 435 INVITE | z9hG4bKfnwxicye | 3,994 ms | z9hG4bK3fc.5c65ce2518aecd2f574bc8954b1f7feb.0 | 1,679 ms |
-  | Bob · 435 ACK | z9hG4bKserunvkd | 0,705 ms entre saltos | z9hG4bK3fc.7869d30e4736bee1ec9bba9156af8598.0 | Sem resposta SIP |
-  | Bob · 436 BYE | z9hG4bKuoonmyqe | 1,131 ms | z9hG4bK0fc.e151d0e7d51256f86f0052389e321bca.0 | 0,403 ms |
-  | Alice · 189 BYE | z9hG4bKrfwucdus | 1,336 ms | z9hG4bKa87.46253906b097460a630d2a60f678b1ff.0 | 0,326 ms |
-
-  Captura: tests/captures/T18-sala-comum-media.pcapng
-endlegend
+$legenda()
 @enduml

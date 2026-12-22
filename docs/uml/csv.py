@@ -30,7 +30,8 @@ DESENHOS = {
     "csv_05_a_ativa": dict(c=("alice", "ativo"), r=("SEMS", "ativo")),
     "csv_05_b_oferta": dict(c=("alice", "ativo"), r=("SEMS", "ativo"), p1=("bob", "pend")),
     "csv_05_b_ativa": dict(c=("alice", "ativo"), r=("SEMS", "ativo"), p1=("bob", "ativo")),
-    "csv_05_a_saiu": dict(c=("alice", "fim"), r=("SEMS", "ativo"), p1=("bob", "ativo")),
+    "csv_05_b_saiu": dict(c=("alice", "ativo"), r=("SEMS", "ativo"), p1=("bob", "fim")),
+    "csv_05_fim": dict(c=("alice", "fim"), r=("SEMS", "fim"), p1=("bob", "fim")),
     # 06 · PIN
     "csv_06_oferta": dict(c=("manel", "pend"), r=("SEMS", "pend")),
     "csv_06_ativa": dict(c=("manel", "ativo"), r=("SEMS", "ativo")),
