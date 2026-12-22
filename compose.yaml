@@ -18,11 +18,35 @@ services:
     environment:
       - SIP_DOMAIN=acme.operador
       - WITH_DB=no
+      - KPI_DB_PATH=/var/lib/conference-control/kpis.db
     volumes:
       - ./config/kamailio.cfg:/etc/kamailio/kamailio.cfg:ro
       - ./src:/etc/kamailio/igrs:ro
+      - kpi-data:/var/lib/conference-control
     restart: unless-stopped
 
+  gnmi:
+    profiles: [monitorizacao]
+    build: ./gnmi
+    networks: [gnmi-network]
+    depends_on: [kamailio]
+    environment:
+      KPI_DB_PATH: /var/lib/conference-control/kpis.db
+      GNMI_LISTEN: 0.0.0.0:57400
+    volumes:
+      - kpi-data:/var/lib/conference-control:ro
+    ports:
+      - "127.0.0.1:57400:57400"
+
+  gnmic-client:
+    profiles: [monitorizacao]
+    build: ./gnmic-client
+    container_name: gnmic-client
+    hostname: gnmic-client
+    depends_on: [gnmi]
+    networks: [gnmi-network]
+    stdin_open: true
+    tty: true
   sems:
     image: sems:igrs_2026          # docker build -f labs/lab5/sems.dockerfile -t sems:igrs_2026 labs/lab5
     container_name: sems
@@ -109,11 +133,15 @@ services:
     restart: unless-stopped
 
 networks:
+  gnmi-network:
+    name: gnmi-network
+    driver: bridge
   sipnet:
     name: sipnet
     driver: bridge
 
 volumes:
+  kpi-data:
   twinkle-alice:
   twinkle-bob:
   twinkle-leader:

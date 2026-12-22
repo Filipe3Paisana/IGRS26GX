@@ -18,6 +18,7 @@
 import KSR as KSR
 
 import config
+import encaminhamento
 import registo
 import sala_comum
 import sala_equipa
@@ -79,8 +80,8 @@ class kamailio:
         #    de 401/407). É o código para "o uso do serviço é proibido".
         if dominio_do_pedido(metodo) != config.DOMINIO:
             KSR.info("  dominio externo (%s): 403\n" % dominio_do_pedido(metodo))
-            kpi.inc("registos_rejeitados" if metodo == "REGISTER" else "pedidos_dominio_externo")
             if metodo != "ACK":          # um ACK nunca tem resposta (RFC 3261, 17.1.1.3)
+                kpi.inc("registos_rejeitados" if metodo == "REGISTER" else "pedidos_dominio_externo")
                 KSR.sl.send_reply(403, "Forbidden")
             return 1
 
@@ -92,7 +93,15 @@ class kamailio:
         if metodo == "MESSAGE" and KSR.pv.get("$rU") == config.VALIDAR:
             return pin.tratar(msg)
 
-        # 3) Salas de conferência (pedidos iniciais e dentro do diálogo)
+        # 3) A entrada na sala comum depende do Request-URI público.
+        if metodo == "INVITE" and KSR.pv.get("$tt") is None:
+            if KSR.pv.get("$rU") == config.SALA_COMUM and KSR.pv.get("$rd") == config.DOMINIO:
+                return sala_comum.tratar(msg)
+            if sala_do_pedido() == config.SALA_COMUM:
+                return registo.chamada_basica(msg)
+
+        # O Route e o Contact guiam os pedidos seguintes; os cabeçalhos
+        # To/From ainda identificam a sala mesmo depois de o R-URI mudar.
         sala = sala_do_pedido()
         if sala == config.SALA_COMUM:
             return sala_comum.tratar(msg)
@@ -112,6 +121,24 @@ class kamailio:
 
     def ksr_reply_route(self, msg):
         return 1
+    
+    # Funções que o módulo tm chama mais tarde pelo nome (sala de equipa, C):
+    # t_on_reply() e t_on_failure() recebem o nome de um método deste objeto,
+    # como o ksr_request_route.
+    def ksr_falha_sems(self, msg):
+        return encaminhamento.falha_sems()
 
+    def ksr_sala_equipa_continuar(self, msg):
+        return sala_equipa.continuar(msg)
+
+    def ksr_sala_comum_resposta(self, msg):
+        return sala_comum.resposta(msg)
+
+    def ksr_sala_equipa_resposta(self, msg):
+        return sala_equipa.resposta(msg)
+
+    def ksr_sala_equipa_falha(self, msg):
+        return sala_equipa.falha(msg)
+    
     def ksr_onsend_route(self, msg):
         return 1

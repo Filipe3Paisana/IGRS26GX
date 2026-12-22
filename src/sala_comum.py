@@ -1,27 +1,38 @@
-# Sala comum sip:common@acme.operador – Responsável: B
-# STUB: a implementar.
+"""Encaminhamento SIP da sala comum (sip:common@acme.operador)."""
+
 import KSR as KSR
 
 import config
 import encaminhamento
+import registo
 import kpi
 
 
-def tratar(msg):
-    """Pedidos relativos à sala comum (To ou From = sip:common@acme.operador).
+def ocupacao(entrada):
+    kpi.dialogo_comum(KSR.pv.get("$ci"), KSR.pv.get("$ft"), KSR.pv.get("$tt"), entrada)
 
-    Comportamento esperado:
-      - INVITE de utilizador acme -> encaminhar para o servidor de conferências:
-        encaminhamento.encaminhar_para_servidor_conf(config.SALA_COMUM)
-        p.ex. kpi.inc("conferencias_comum")
-      - ACK/BYE do diálogo (To com tag, $tt) -> encaminhamento.pedido_em_dialogo(metodo)
-      - utilizador de domínio externo -> 403 Forbidden (já garantido pela
-        verificação de domínio em kamailio.py)
-      - servidor de conferências não responde -> contar falha,
-        p.ex. kpi.inc("conferencias_falhadas")
 
-    TODO (B): implementar. Até lá responde 501 Not Implemented.
-    """
-    if KSR.pv.get("$rm") != "ACK":      # nunca se responde a um ACK
-        KSR.sl.send_reply(501, "Not Implemented")
+def resposta(msg):
+    # Esta função só é registada para o INVITE inicial dirigido ao SEMS.
+    if KSR.pv.geti("$rs") == 200:
+        ocupacao(True)
     return 1
+
+
+def tratar(msg):
+    metodo = KSR.pv.get("$rm")
+
+    if metodo == "CANCEL":
+        # O CANCEL segue a transação do INVITE original.
+        return registo.chamada_basica(msg)
+
+    if KSR.pv.get("$tt") is not None:
+        if metodo == "BYE":
+            ocupacao(False)
+        return encaminhamento.pedido_em_dialogo(metodo)
+
+    if metodo == "INVITE":
+        KSR.tm.t_on_reply("ksr_sala_comum_resposta")
+        return encaminhamento.encaminhar_para_servidor_conf(config.SALA_COMUM)
+
+    return registo.chamada_basica(msg)
