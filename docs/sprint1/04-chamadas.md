@@ -7,7 +7,9 @@
 
 ![Diagrama de sequência e Connection State View da chamada](../uml/img/03-chamada-sequencia.svg)
 
-Fonte UML: [03-chamada-sequencia.puml](../uml/03-chamada-sequencia.puml). As caixas vermelhas são as transações, as notas azuis o diálogo e as notas lilás a Connection State View.
+Fonte UML: [03-chamada-sequencia.puml](../uml/03-chamada-sequencia.puml). Como no exemplo do enunciado, à esquerda estão as barras
+das **transações** (vermelho, com o branch de cada salto) e do **diálogo** (azul, com Call-ID, From tag e To tag): o comprimento
+de cada barra é a duração. À direita, junto à mensagem em que o estado muda, está a caixa da **Connection State View**.
 
 Pré-condição: o bob está registado. A captura começa com o REGISTER/200 do bob, que não aparece no diagrama.
 
@@ -45,11 +47,12 @@ resposta de **erro** (ver T06) usa o mesmo branch do INVITE e faz parte da mesma
 
 | Momento | Estado da ligação de média alice ↔ bob | Porquê |
 |---|---|---|
-| F1/F3 | a estabelecer (linha tracejada) | o INVITE leva a oferta SDP da alice (`c=IN IP4 172.24.0.3`, `m=audio 8000 RTP/AVP 0`, PCMU) |
-| F6/F7 + F8/F9 | ativa (linha contínua) | o 200 OK leva a resposta SDP. Com o ACK, o RTP passa a ir **diretamente** entre os terminais |
-| F10–F13 | terminada (×) | o BYE termina a sessão e a média |
+| F1/F3 | a estabelecer (linha tracejada: alice ┄●┄ bob) | o INVITE leva a oferta SDP da alice (`c=IN IP4 172.24.0.3`, `m=audio 8000 RTP/AVP 0`, PCMU) |
+| F6/F7 + F8/F9 | ativa (linha cheia: alice ━●━ bob) | o 200 OK leva a resposta SDP. Com o ACK, o RTP passa a ir **diretamente** entre os terminais |
+| F10–F13 | terminada (sem linha, nomes a cinzento) | o BYE termina a sessão e a média |
 
-O Kamailio só trata a sinalização: o RTP vai para os endereços que estão no SDP e **não passa pelo proxy**.
+O ponto (●) representa o serviço (Kamailio), por onde passa a sinalização. O Kamailio só trata a sinalização: o RTP vai
+para os endereços que estão no SDP e **não passa pelo proxy**.
 
 **Limitações da captura com o cliente de teste:**
 - O cliente de teste (`tests/sip_teste.py`) não envia RTP e responde com um SDP fixo, igual ao da oferta. Com o

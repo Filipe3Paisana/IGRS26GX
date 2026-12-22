@@ -1,6 +1,6 @@
 @startuml 07-sala-equipa-estados
 !include _estilo.iuml
-title Cartões #8 e #9 (C) · Estado da sala de equipa sip:team@acme.operador (validado com T09–T15)
+title Cartões #8 e #9 (C) · Estado da sala de equipa sip:team@acme.operador – proposta de desenho
 hide empty description
 
 state "Fechada\n<size:10>$shv(sala_equipa_aberta) = 0</size>" as F
@@ -14,7 +14,7 @@ state "Aberta\n<size:10>$shv(sala_equipa_aberta) = 1</size>" as AB {
   ESP --> SP : INFO "*" do leader\n/ 200 OK; 603 Decline;\nkpi.inc("pedidos_recusados_leader")
   ESP --> SP : o leader não decide a tempo\n/ o tm responde 408 Request Timeout
   ESP --> SP : CANCEL do utilizador\n/ 487 ao INVITE; 200 OK ao CANCEL
-  ESP --> ESP : INVITE de outro utilizador\n/ 486 Busy Here (um pedido de cada vez)  
+  ESP --> ESP : INVITE de outro utilizador\n/ 486 Busy Here (um pedido de cada vez)
   SP --> SP : BYE de utilizador\n/ BYE → SEMS
 }
 

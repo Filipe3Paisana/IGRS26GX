@@ -9,8 +9,8 @@ Enunciado: [docs/enunciado.pdf](docs/enunciado.pdf)
 
 | Pessoa | Área | Módulo |
 |---|---|---|
-| A – Filipe | Infra, registo, chamadas básicas, coordenação | `src/kamailio.py`, `src/registo.py`, `src/config.py`, `src/encaminhamento.py` |
-| B – Leonel | Sala comum, validação por PIN, GRL | `src/sala_comum.py`, `src/pin.py` |
+| A – Filipe | Infra, registo, chamadas básicas, GRL, coordenação | `src/kamailio.py`, `src/registo.py`, `src/config.py`, `src/encaminhamento.py` |
+| B – Leonel | Sala comum, validação por PIN | `src/sala_comum.py`, `src/pin.py` |
 | C – Tchang | Sala de equipa (leader, MESSAGE, DTMF) | `src/sala_equipa.py` |
 | D – Sérgio | KPIs, YANG, gNMI | `src/kpi.py`, `docs/yang/`, `gnmi/` |
 
@@ -22,7 +22,7 @@ config/         kamailio.cfg, sems.conf e perfis Twinkle dos terminais
 src/            código Python KEMI (um módulo por funcionalidade)
   config.py     constantes partilhadas (DOMINIO, AoR das salas, servidor de conferências)
   encaminhamento.py  funções partilhadas de encaminhamento (ex.: enviar para o SEMS)
-docs/grl/       diagrama GRL
+docs/grl/       diagrama GRL (grl.png, gerado por grl.py; explicação em README.md)
 docs/backlog/   Product Backlog (User Stories + Story Points)
 docs/sprintN/   Sprint Backlog, Definition of Ready/Done, diagramas
 docs/yang/      modelo YANG dos KPIs
@@ -69,6 +69,25 @@ docker exec -it gnmic-client sh
 | `terminal_*` | `sipnet.<nome>` | terminais Twinkle (alice, bob e leader em acme, manel em outro.operador) |
 
 Testes automáticos sem interface gráfica: ver [tests/README.md](tests/README.md).
+
+## Trello
+
+Board **IGRS26G10**. Cada cartão tem no Trello o link para o que está aqui no GitHub. As User Stories e as checklists
+estão em [docs/backlog/product-backlog.md](docs/backlog/product-backlog.md).
+
+| Cartão | Trello | Diagramas | Testes e capturas |
+|---|---|---|---|
+| #1 Epic | [tQK0JyWS](https://trello.com/c/tQK0JyWS) | [GRL](docs/grl/README.md) | – |
+| #2 Setup | [P14SgSvq](https://trello.com/c/P14SgSvq) | [00 arquitetura](docs/uml/img/00-arquitetura.svg) | [ferramentas de teste](tests/README.md) |
+| #3 Registo | [aSZ8kwe5](https://trello.com/c/aSZ8kwe5) | [01](docs/uml/img/01-registo-estados.svg), [02](docs/uml/img/02-registo-sequencia.svg) · [DoD](docs/sprint1/03-registo.md) | [T01–T04](tests/README.md#índice) |
+| #4 Chamadas | [zKkOXEwJ](https://trello.com/c/zKkOXEwJ) | [03](docs/uml/img/03-chamada-sequencia.svg), [04](docs/uml/img/04-chamadas-rejeitadas-sequencia.svg) · [DoD](docs/sprint1/04-chamadas.md) | [T05–T08](tests/README.md#índice) |
+| #5 Sala comum | [sneSuklV](https://trello.com/c/sneSuklV) | [05](docs/uml/img/05-sala-comum-sequencia.svg) | [T16–T17](tests/README.md#índice), [captura T18](tests/captures/T18-sala-comum-media.pcapng) |
+| #6 PIN | [g4139gtC](https://trello.com/c/g4139gtC) | [06](docs/uml/img/06-pin-sequencia.svg) (proposta) | – |
+| #7 GRL | [gIkosMEO](https://trello.com/c/gIkosMEO) | [GRL](docs/grl/README.md) | – |
+| #8 Abrir a sala de equipa | [zn7qDZgt](https://trello.com/c/zn7qDZgt) | [07](docs/uml/img/07-sala-equipa-estados.svg), [08](docs/uml/img/08-sala-equipa-abrir-sequencia.svg) (proposta) | [T09–T10](tests/README.md#índice) (faltam as capturas) |
+| #9 Pedido ao leader | – | [07](docs/uml/img/07-sala-equipa-estados.svg), [09](docs/uml/img/09-sala-equipa-pedido-sequencia.svg) (proposta) | [T11–T15](tests/README.md#índice) (faltam as capturas) |
+| #10 gNMI | [MFlX09Dh](https://trello.com/c/MFlX09Dh) | [10](docs/uml/img/10-kpi-gnmi-sequencia.svg) (proposta) · [gNMI](gnmi/README.md) | [test_gnmi.py](tests/test_gnmi.py), [captura T19](tests/captures/T19-gnmic-get.pcapng) |
+| #11 YANG e KPIs | [a2N17PqG](https://trello.com/c/a2N17PqG) | [10](docs/uml/img/10-kpi-gnmi-sequencia.svg) (proposta) · [YANG](docs/yang/README.md) | [test_kpi.py](tests/test_kpi.py), [test_kpi_sip.py](tests/test_kpi_sip.py) |
 
 ## Sprints
 

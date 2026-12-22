@@ -1,23 +1,43 @@
 @startuml 08-sala-equipa-abrir-sequencia
 !include _estilo.iuml
 title Cartão #8 (C) · Abrir e fechar a sala de equipa – proposta de desenho
-autonumber "<b>F0"
 
+' Identificadores SIMBÓLICOS (como no exemplo do enunciado). Depois das capturas T09 e T10,
+' trocar só estes valores pelos reais (tshark: sip.Call-ID, sip.from.tag, sip.to.tag, sip.Via.branch).
+!$D1_CALLID = "8-2316"
+!$D1_FTAG = "Tag801"
+!$D1_TTAG = "Tag802"
+!$T1_A = "alice→kamailio: branch=z9hG4bK-81"
+!$T2_A = "leader→kamailio: branch=z9hG4bK-82"
+!$T2_B = "kamailio→sems: branch=z9hG4bK-82s"
+!$T3_A = "leader→kamailio: branch=z9hG4bK-83"
+!$T3_B = "kamailio→sems: branch=z9hG4bK-83s"
+!$T4_A = "manel→kamailio: branch=z9hG4bK-84"
+!$T5_A = "leader→kamailio: branch=z9hG4bK-85"
+!$T5_B = "kamailio→sems: branch=z9hG4bK-85s"
+
+participant "Diálogos" as DLG <<faixa>>
+participant "Transações" as TRX <<faixa>>
 participant "terminal_alice\n<size:10>sip:alice@acme.operador</size>" as A
 participant "terminal_leader\n<size:10>sip:leader@acme.operador</size>" as L
 participant "terminal_manel\n<size:10>sip:manel@outro.operador</size>" as M
 participant "kamailio\n<size:10>acme.operador:5060</size>" as K
 participant "sems\n<size:10>sipnet.sems:5050</size>" as S
+$espaco(DLG, TRX)
+autonumber "<b>F0"
 
 == sala fechada: alice tenta entrar ==
 A -> K : INVITE sip:team@acme.operador
-note right of K : sala_equipa.tratar()\n$shv(sala_equipa_aberta) = 0
+$transacao(TRX, 1, "INVITE (sem diálogo: resposta de erro)", $T1_A)
+& note right of K : sala_equipa.tratar()\n$shv(sala_equipa_aberta) = 0
 K --> A : 503 Service Unavailable
-A -> K : ACK
+A -> K : ACK (mesmo branch)
+deactivate TRX
 
 == o leader abre a sala ==
 L -> K : INVITE sip:team@acme.operador (SDP)
-note right of K
+$transacao(TRX, 2, "INVITE", $T2_A, $T2_B)
+& note right of K
   sala_equipa.tratar(): $fU == config.LEADER
   KSR.tm.t_on_reply(...) (para ver o 200 OK do SEMS)
   encaminhamento.encaminhar_para_servidor_conf("team")
@@ -25,32 +45,44 @@ note right of K
 end note
 K --> L : 100 Trying
 K -> S : INVITE sip:team@sipnet.sems:5050 (SDP)
-note right of S #EDE7F9 : <b>CSV</b>  leader ●┄┄○ SEMS\noferta SDP enviada
+$csv(S, csv_08_oferta)
 S --> K : 200 OK (SDP do SEMS)
-note right of K
+$dialogo(DLG, 1, $D1_CALLID, $D1_FTAG, $D1_TTAG, "leader ↔ SEMS")
+& note right of K
   onreply route: 200 OK do SEMS
   → $shv(sala_equipa_aberta) = 1 (só agora a sala abre)
   → kpi.inc("conferencias_equipa")
   Erro ou timeout do SEMS: a sala continua fechada (diagrama 07)
 end note
 K --> L : 200 OK (SDP do SEMS)
+deactivate TRX
 L -> K : ACK (Route: kamailio)
+$transacao(TRX, 3, "ACK ao 2xx", $T3_A, $T3_B)
 K -> S : ACK
+deactivate TRX
+$csv(S, csv_08_ativa)
 autonumber stop
-L <-[#8A63D2,bold]> S : RTP leader ↔ SEMS
+L <-[#8A63D2,bold]> S : RTP leader ↔ SEMS (sala aberta)
 autonumber resume "<b>F0"
-note right of S #EDE7F9 : <b>CSV</b>  leader ●━━● SEMS\nsala aberta
 
 == manel (outro.operador, sem PIN validado) tenta entrar ==
 M -> K : INVITE sip:team@acme.operador
+$transacao(TRX, 4, "INVITE (sem diálogo: resposta de erro)", $T4_A)
 K --> M : 403 Forbidden
-M -> K : ACK
+M -> K : ACK (mesmo branch)
+deactivate TRX
 
 == o leader sai (é sempre o último): a sala fecha ==
 L -> K : BYE (Route: kamailio)
-note right of K : $fU == leader\n$shv(sala_equipa_aberta) = 0\npedido_em_dialogo()
+$transacao(TRX, 5, "BYE", $T5_A, $T5_B)
+& note right of K : leader no From ou no To\n$shv(sala_equipa_aberta) = 0\npedido_em_dialogo()
 K -> S : BYE
 S --> K : 200 OK
 K --> L : 200 OK
-note right of S #EDE7F9 : <b>CSV</b>  leader ●  ✕  ● SEMS\nmédia terminada, sala fechada
+deactivate TRX
+deactivate DLG
+note over A, S #DDE6FF : o 200 OK ao BYE termina o <b>Diálogo #1</b>: média terminada, sala fechada
+$csv(S, csv_08_fim)
+
+$legenda()
 @enduml

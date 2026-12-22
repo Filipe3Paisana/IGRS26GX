@@ -81,17 +81,17 @@ https://trello.com/c/g4139gtC
 - [ ] Diagrama de sequência
 - [ ] Teste + captura Wireshark
 
-## #7 · Diagrama GRL · 2 SP · B · Sprint 1
+## #7 · Diagrama GRL · 2 SP · A (Filipe) · Sprint 1
 https://trello.com/c/gIkosMEO
 - **Como:** equipa de desenvolvimento
 - **Quero:** representar em GRL os atores, objetivos, tarefas e recursos do serviço
 - **Para:** derivar daí o Product Backlog
 
-- [ ] Atores: Operador ACME, Empresa cliente, Colaborador, Chefe de equipa
-- [ ] Objetivos: lucro, +10% tráfego de voz, produtividade, segurança, conciliação vida pessoal/profissional, gestão eficiente de equipas
-- [ ] Recursos: servidor de conferências, terminal com ligação, assinatura válida
-- [ ] Relações positivas/negativas (ex.: servidor de conferências reduz lucro; teletrabalho reduz coesão social)
-- [ ] Exportar imagem para `docs/grl` e anexar ao cartão
+- [x] Atores: Operador ACME, Empresa cliente, Colaborador, Chefe de equipa – `docs/grl/README.md`
+- [x] Objetivos: lucro, +10% tráfego de voz, produtividade, segurança, conciliação vida pessoal/profissional, gestão eficiente de equipas
+- [x] Recursos: servidor de conferências, terminal com ligação, assinatura válida
+- [x] Relações positivas/negativas (ex.: servidor de conferências reduz lucro; teletrabalho reduz coesão social)
+- [ ] Exportar imagem para `docs/grl` e anexar ao cartão  _(imagem em `docs/grl/grl.png`, gerada por `docs/grl/grl.py`; falta anexar ao cartão)_
 
 ## #8 · Abrir a sala de equipa · 3 SP · C · Sprint 2
 https://trello.com/c/zn7qDZgt

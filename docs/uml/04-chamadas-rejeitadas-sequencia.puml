@@ -1,51 +1,78 @@
 @startuml 04-chamadas-rejeitadas-sequencia
 !include _estilo.iuml
-title Cartão #4 · Chamadas rejeitadas e canceladas (T06–T08)
-autonumber "<b>F0"
+title Cartão #4 · Chamadas rejeitadas e canceladas (T06–T08): sequência, diálogos, transações e CSV
 
+' T06–T08: identificadores reais das capturas tests/captures/T06-T08*.pcap.
+' CANCEL: ainda sem captura, identificadores simbólicos (como no exemplo do enunciado).
+!$C_CALLID = "4-2316"
+!$C_FTAG = "Tag401"
+!$C_TTAG = "Tag402"
+!$C_BR1 = "alice→kamailio: branch=z9hG4bK-401"
+!$C_BR2 = "kamailio→bob: branch=z9hG4bK-402"
+
+participant "Diálogos" as DLG <<faixa>>
+participant "Transações" as TRX <<faixa>>
 participant "terminal_manel\n<size:10>sip:manel@outro.operador</size>" as M
 participant "terminal_alice\n<size:10>sip:alice@acme.operador</size>" as A
 participant "kamailio\n<size:10>proxy · acme.operador:5060</size>" as K
 participant "terminal_bob\n<size:10>sip:bob@acme.operador</size>" as B
+$espaco(DLG, TRX)
+autonumber "<b>F0"
 
 note over M, B
   T06–T08 não criam diálogo: só há respostas finais de erro (RFC 3261, 12.1).
+  O ACK a uma resposta de erro usa o MESMO branch do INVITE: faz parte da transação INVITE (17.1.1.3).
+  O CANCEL usa o branch do INVITE que cancela, mas é outra transação (RFC 3261, 9.1).
   No CANCEL, o 180 do bob cria um diálogo early, que o 487 termina (12.1 e 12.3).
-  O ACK a uma resposta de erro usa o MESMO branch do INVITE (faz parte da transação, 17.1.1.3).
 end note
 
 alt T06 · destino não registado
   A -> K : INVITE sip:zeca@acme.operador
-  note right of K : lookup("location") falha
+  $transacao(TRX, 1, "INVITE", "alice→kamailio: branch=z9hG4bK06be7447", "Call-ID: 67dd305fe4ee@172.24.0.3")
+  & note right of K : lookup("location") falha
   K --> A : 404 Not Found
-  A -> K : ACK (absorvido: um ACK nunca tem resposta)
+  A -> K : ACK (mesmo branch; absorvido: um ACK nunca tem resposta)
+  deactivate TRX
 
 else T07 · origem de domínio externo
   M -> K : INVITE sip:bob@acme.operador\nFrom: sip:manel@outro.operador
-  note right of K : kamailio.py: From ≠ *@acme.operador
+  $transacao(TRX, 2, "INVITE", "manel→kamailio: branch=z9hG4bK7a77cdaa", "Call-ID: cfc852594325@172.24.0.3")
+  & note right of K : kamailio.py: From ≠ *@acme.operador
   K --> M : 403 Forbidden
-  M -> K : ACK (absorvido)
+  M -> K : ACK (mesmo branch; absorvido)
+  deactivate TRX
 
 else T08 · método não suportado
   A -> K : OPTIONS sip:bob@acme.operador
+  $transacao(TRX, 3, "OPTIONS", "alice→kamailio: branch=z9hG4bK10acaa25", "Call-ID: 3292953408f6@172.24.0.3")
   K --> A : 405 Method Not Allowed\nAllow: INVITE, ACK, BYE, CANCEL, REGISTER, MESSAGE, INFO
+  deactivate TRX
 
-else alice desiste antes de o bob atender (CANCEL, sem teste ainda)
-  A -> K : INVITE sip:bob@acme.operador
+else alice desiste antes de o bob atender (CANCEL, ainda sem teste: identificadores simbólicos)
+  A -> K : INVITE sip:bob@acme.operador (SDP oferta)
+  $transacao(TRX, 4, "INVITE", $C_BR1, $C_BR2)
   K --> A : 100 Trying
-  K -> B : INVITE sip:bob@IP:porta
+  K -> B : INVITE sip:bob@IP:porta (SDP oferta)
+  $csv(B, csv_04_oferta)
   B --> K : 180 Ringing (To tag)
+  $dialogo(DLG, 1, $C_CALLID, $C_FTAG, $C_TTAG, "(early: criado pelo 180)")
   K --> A : 180 Ringing
-  note over A, B #DDE6FF : diálogo early criado pelo 180 (To tag do bob)
   A -> K : CANCEL
-  note right of K : t_check_trans() encontra o INVITE\nt_relay() propaga o CANCEL (RFC 3261, 16.10)
+  $transacao(TRX, 5, "CANCEL (branch do INVITE)", $C_BR1, $C_BR2)
+  & note right of K : t_check_trans() encontra o INVITE\nt_relay() propaga o CANCEL (RFC 3261, 16.10)
   K --> A : 200 OK (ao CANCEL)
   K -> B : CANCEL
   B --> K : 200 OK (ao CANCEL)
+  deactivate TRX
   B --> K : 487 Request Terminated
-  K -> B : ACK (gerado pelo tm)
+  K -> B : ACK (gerado pelo tm, mesmo branch)
   K --> A : 487 Request Terminated
-  note over A, B #DDE6FF : o 487 termina o diálogo early (RFC 3261, 12.3)
-  A -> K : ACK (absorvido)
+  deactivate DLG
+  note over A, B #DDE6FF : o 487 termina o <b>Diálogo #1</b> early (RFC 3261, 12.3)
+  $csv(B, csv_04_fim)
+  A -> K : ACK (mesmo branch; absorvido)
+  deactivate TRX
 end
+
+$legenda()
 @enduml
