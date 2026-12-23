@@ -82,7 +82,7 @@ estão em [docs/backlog/product-backlog.md](docs/backlog/product-backlog.md).
 | #3 Registo | [aSZ8kwe5](https://trello.com/c/aSZ8kwe5) | [01](docs/uml/img/01-registo-estados.svg), [02](docs/uml/img/02-registo-sequencia.svg) · [DoD](docs/sprint1/03-registo.md) | [T01–T04](tests/README.md#índice) |
 | #4 Chamadas | [zKkOXEwJ](https://trello.com/c/zKkOXEwJ) | [03](docs/uml/img/03-chamada-sequencia.svg), [04](docs/uml/img/04-chamadas-rejeitadas-sequencia.svg) · [DoD](docs/sprint1/04-chamadas.md) | [T05–T08](tests/README.md#índice) |
 | #5 Sala comum | [sneSuklV](https://trello.com/c/sneSuklV) | [05](docs/uml/img/05-sala-comum-sequencia.svg) | [T16–T17](tests/README.md#índice), [captura T18](tests/captures/T18-sala-comum-media.pcapng) |
-| #6 PIN | [g4139gtC](https://trello.com/c/g4139gtC) | [06](docs/uml/img/06-pin-sequencia.svg) (proposta) | – |
+| #6 PIN | [g4139gtC](https://trello.com/c/g4139gtC) | [06](docs/uml/img/06-pin-sequencia.svg) (proposta) | [T18](tests/T18-pin.md) |
 | #7 GRL | [gIkosMEO](https://trello.com/c/gIkosMEO) | [GRL](docs/grl/README.md) | – |
 | #8 Abrir a sala de equipa | [zn7qDZgt](https://trello.com/c/zn7qDZgt) | [07](docs/uml/img/07-sala-equipa-estados.svg), [08](docs/uml/img/08-sala-equipa-abrir-sequencia.svg) (proposta) | [T09–T10](tests/README.md#índice) (faltam as capturas) |
 | #9 Pedido ao leader | – | [07](docs/uml/img/07-sala-equipa-estados.svg), [09](docs/uml/img/09-sala-equipa-pedido-sequencia.svg) (proposta) | [T11–T15](tests/README.md#índice) (faltam as capturas) |

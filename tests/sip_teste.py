@@ -21,12 +21,13 @@ As mensagens são construídas à mão de propósito, para se ver cada cabeçalh
 exigido pelo RFC 3261 (secção 8.1.1: To, From, CSeq, Call-ID, Max-Forwards, Via).
 """
 import argparse
+import os
 import random
 import socket
 import sys
 import threading
 
-PROXY = ("acme.operador", 5060)
+PROXY = (os.environ.get("SIP_PROXY", "acme.operador"), 5060)
 DOMINIO = "acme.operador"
 
 
