@@ -74,11 +74,12 @@ class kamailio:
         KSR.info("%s %s  From: %s  To: %s\n" % (
             metodo, KSR.pv.get("$ru"), KSR.pv.get("$fu"), KSR.pv.get("$tu")))
 
-        # 0) Segurança: só o domínio acme.operador acede a qualquer funcionalidade.
-        #    403 Forbidden (RFC 3261, 21.4.4): o servidor percebeu o pedido mas
-        #    recusa-se a satisfazê-lo, e autenticar-se não muda nada (ao contrário
-        #    de 401/407). É o código para "o uso do serviço é proibido".
-        if dominio_do_pedido(metodo) != config.DOMINIO:
+        # Só o endpoint local de validação está disponível antes do controlo.
+        if (metodo == "MESSAGE" and KSR.pv.get("$rU") == config.VALIDAR
+                and KSR.pv.get("$rd") == config.DOMINIO):
+            return pin.tratar(msg)
+
+        if dominio_do_pedido(metodo) != config.DOMINIO and not pin.permite(metodo):
             KSR.info("  dominio externo (%s): 403\n" % dominio_do_pedido(metodo))
             if metodo != "ACK":          # um ACK nunca tem resposta (RFC 3261, 17.1.1.3)
                 kpi.inc("registos_rejeitados" if metodo == "REGISTER" else "pedidos_dominio_externo")
@@ -88,10 +89,6 @@ class kamailio:
         # 1) REGISTER: registo / deregisto
         if metodo == "REGISTER":
             return registo.tratar(msg)
-
-        # 2) MESSAGE para sip:validar@...: validação por PIN
-        if metodo == "MESSAGE" and KSR.pv.get("$rU") == config.VALIDAR:
-            return pin.tratar(msg)
 
         # 3) A entrada na sala comum depende do Request-URI público.
         if metodo == "INVITE" and KSR.pv.get("$tt") is None:
@@ -112,7 +109,7 @@ class kamailio:
             # To = sip:team@acme.operador; o To não muda dentro do diálogo
             # (RFC 3261, 12.2.1.1). Um INFO do leader noutra chamada (ex.: leader -> bob)
             # não entra aqui: segue como pedido normal do diálogo (passo 4).
-            if metodo == "INFO" and KSR.pv.get("$fU") == config.LEADER:
+            if metodo == "INFO" and sala_equipa.e_leader():
                 return sala_equipa.tratar_dtmf(msg)
             return sala_equipa.tratar(msg)
 
@@ -130,6 +127,9 @@ class kamailio:
 
     def ksr_sala_equipa_continuar(self, msg):
         return sala_equipa.continuar(msg)
+
+    def ksr_membro_resposta(self, msg):
+        return pin.guardar_dialogo()
 
     def ksr_sala_comum_resposta(self, msg):
         return sala_comum.resposta(msg)

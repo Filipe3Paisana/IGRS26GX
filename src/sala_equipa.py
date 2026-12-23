@@ -9,7 +9,7 @@
 #       # (SIP INFO "Signal=#") -> o INVITE segue para o SEMS
 #       * (SIP INFO "Signal=*") -> o utilizador recebe 603 Decline
 #   - o BYE do leader fecha a sala (o leader é sempre o último a sair).
-# Utilizadores de outros domínios já recebem 403 em kamailio.py e nunca chegam aqui.
+# Utilizadores externos com PIN são sempre participantes.
 import KSR as KSR
 
 import config
@@ -39,13 +39,17 @@ CB_FALHA = "ksr_sala_equipa_falha"           # t_on_failure: prazo de decisão d
 CB_CONTINUAR = "ksr_sala_equipa_continuar"   # t_continue: decisão do leader
 
 
+def e_leader():
+    return KSR.pv.get("$fU") == config.LEADER and KSR.pv.get("$fd") == config.DOMINIO
+
+
 def tratar(msg):
     """Pedidos relativos à sala de equipa (To ou From = sip:team@acme.operador)."""
     metodo = KSR.pv.get("$rm")
 
     # Pedidos dentro de um diálogo já criado (o To tem tag): ACK, BYE, re-INVITE...
     if KSR.pv.get("$tt") is not None:
-        if metodo == "BYE" and config.LEADER in (KSR.pv.get("$fU"), KSR.pv.get("$tU")):
+        if metodo == "BYE" and (e_leader() or (KSR.pv.get("$tU") == config.LEADER and KSR.pv.get("$td") == config.DOMINIO)):
             fechar_sala()
         return encaminhamento.pedido_em_dialogo(metodo)
 
@@ -69,7 +73,7 @@ def tratar(msg):
         KSR.sl.send_reply(405, "Method Not Allowed")
         return 1
 
-    if KSR.pv.get("$fU") == config.LEADER:
+    if e_leader():
         return abrir_sala()
 
     if KSR.pv.geti(SHV_SALA_ABERTA) != 1:
@@ -203,6 +207,7 @@ def continuar(msg):
     if tecla == "#":
         KSR.info("  pedido de %s ACEITE pelo leader\n" % aor)
         kpi.inc("pedidos_aceites_leader")
+        KSR.tm.t_on_reply("ksr_membro_resposta")
         return encaminhamento.encaminhar_para_servidor_conf(config.SALA_EQUIPA)
     # 603 Decline (RFC 3261, 21.6.2): o destino recusou explicitamente.
     KSR.info("  pedido de %s RECUSADO pelo leader\n" % aor)

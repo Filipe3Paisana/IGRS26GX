@@ -6,6 +6,7 @@ import config
 import encaminhamento
 import registo
 import kpi
+import pin
 
 
 def ocupacao(entrada):
@@ -15,6 +16,7 @@ def ocupacao(entrada):
 def resposta(msg):
     # Esta função só é registada para o INVITE inicial dirigido ao SEMS.
     if KSR.pv.geti("$rs") == 200:
+        pin.guardar_dialogo()
         ocupacao(True)
     return 1
 
